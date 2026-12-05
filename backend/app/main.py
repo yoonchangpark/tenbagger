@@ -62,6 +62,12 @@ def init_db():
     try:
         from app.domain.product_seed import sync_product_seed
         print(f"✅ 제품 원본 동기화: {sync_product_seed(db)}")
+        # 새로 승인된 후보가 아직 한 번도 판정되지 않았으면 주간 잡을 기다리지 않고 한 번 돌린다 (별도 프로세스)
+        from app.workers.product_refresh import pending
+        if pending(db):
+            import threading
+            threading.Thread(target=run_job, args=("product_refresh",), daemon=True).start()
+            print("⏰ 판정 없는 테마 후보 발견 — product_refresh 1회 실행")
     except Exception as e:
         print(f"⚠️ 제품 원본 동기화 오류: {e}")
         db.rollback()
@@ -97,6 +103,7 @@ def _start_internal_scheduler():
             ("accuracy_weekly", dict(day_of_week="sun", hour=23, minute=0)),
             ("weight_tuner_weekly", dict(day_of_week="sun", hour=23, minute=30)),
             ("threads_refill", dict(day_of_week="sun", hour=21, minute=0)),
+            ("product_refresh", dict(day_of_week="sun", hour=22, minute=0)),
         ]
         try:
             _t_hour, _t_minute = (int(x) for x in _t_time.split(":"))

@@ -432,6 +432,17 @@ CREATE TRIGGER trg_product_snapshots_immutable
     BEFORE UPDATE OR DELETE ON product_snapshots
     FOR EACH ROW EXECUTE FUNCTION product_snapshots_immutable();
 
+-- 후보의 최신 판정 (주간 잡 product_refresh가 채운다). 테마 동기화가 후보를 갈아 끼워도 남는다.
+CREATE TABLE IF NOT EXISTS product_candidate_status (
+    ticker       VARCHAR(10) PRIMARY KEY,
+    stage        SMALLINT,
+    stage_label  VARCHAR(40),
+    market_label VARCHAR(20),
+    price        INTEGER,
+    report_year  INTEGER,
+    computed_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- 분기 점검: 스냅샷이 주장한 고리가 실제로 진척됐는지 DART 숫자로 판정한 기록.
 CREATE TABLE IF NOT EXISTS product_quarterly_checks (
     id           SERIAL PRIMARY KEY,

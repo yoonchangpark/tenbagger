@@ -1,0 +1,47 @@
+{
+ "id": "aesthetic-2026",
+ "name": "K-미용 의료기기 수출",
+ "line": "리프팅·피부 시술 수요가 해외로 넓어지며, 장비를 깔아 두고 소모품을 반복해서 파는 한국 업체의 수출이 늘고 있다.",
+ "competence": "병원이 장비를 한 번 들이면 시술할 때마다 소모품(카트리지·팁)을 다시 산다. 면도기와 면도날 구조라 이해하기 쉽다.",
+ "money": "장비 판매보다 소모품을 파는 회사. 설치된 장비가 늘수록 소모품 매출이 쌓이고, 의사가 손에 익은 장비를 잘 바꾸지 않는다. 의료기기 인허가가 나라마다 따로라 신규 진입도 느리다.",
+ "invert": "해외 저가 장비가 비슷한 효과를 내거나, 미용 시술 유행이 바뀌거나, 주요 수출국 인허가가 막히면 틀린다. 신호: 매출총이익률 하락, 소모품 비중 감소, 해외 매출 성장 둔화.",
+ "safety": "성장은 빠르지만 영업이익률이 이미 30~50%라 마진 상승 고리는 더 오르기 어렵다. 마진 상승보다 해외 설치 대수와 소모품 매출 증가를 본다.",
+ "sources": [
+  {
+   "title": "뉴시스: 의료기기 무역수지 6년 연속 흑자 (2026-05-28)",
+   "url": "https://www.newsis.com/view/NISX20260528_0003646894"
+  },
+  {
+   "title": "PwC 삼일: K-뷰티의 새로운 성장 축, K-메디컬 에스테틱 디바이스",
+   "url": "https://www.pwc.com/kr/ko/insights/industry-focus/k-medical-aesthetic-device.html"
+  },
+  {
+   "title": "메디칼타임즈: K-의료기기 동남아 수출 훈풍, 태국·대만 2년 새 두 배",
+   "url": "https://medicaltimes.com/Mobile/News/NewsView.html?ID=1166430"
+  }
+ ],
+ "status": "approved",
+ "approved_by": "ai-delegated",
+ "approved_at": "2026-12-05",
+ "candidates": [
+  {
+   "ticker": "214150",
+   "name": "클래시스",
+   "stage": null,
+   "survival_pass": true
+  },
+  {
+   "ticker": "214450",
+   "name": "파마리서치",
+   "stage": null,
+   "survival_pass": true
+  },
+  {
+   "ticker": "336570",
+   "name": "원텍",
+   "stage": null,
+   "survival_pass": true
+  }
+ ],
+ "evidence": []
+}

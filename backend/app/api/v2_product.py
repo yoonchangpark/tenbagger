@@ -56,14 +56,20 @@ def get_theme(theme_id: str):
                          {"id": theme_id}).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="승인된 테마가 없습니다")
+        # 단계는 주간 잡(product_refresh)이 운영 DART로 판정한 값을 먼저 쓰고, 없으면 원본 파일 값
         cands = db.execute(text("""
-            SELECT ticker, name, stage, survival_pass, excluded_reason
-              FROM product_theme_candidates WHERE theme_id = :id
-             ORDER BY stage DESC NULLS LAST, name
+            SELECT c.ticker, c.name, COALESCE(s.stage, c.stage) AS stage, s.stage_label,
+                   s.market_label, s.computed_at, c.survival_pass, c.excluded_reason
+              FROM product_theme_candidates c
+              LEFT JOIN product_candidate_status s ON s.ticker = c.ticker
+             WHERE c.theme_id = :id
+             ORDER BY COALESCE(s.stage, c.stage) DESC NULLS LAST, c.name
         """), {"id": theme_id}).fetchall()
         theme = _theme_row(row)
-        theme["candidates"] = [dict(c._mapping) for c in cands if not c.excluded_reason]
-        theme["excluded"] = [dict(c._mapping) for c in cands if c.excluded_reason]
+        rows = [{**dict(c._mapping), "computed_at": c.computed_at.isoformat() if c.computed_at else None}
+                for c in cands]
+        theme["candidates"] = [c for c in rows if not c["excluded_reason"]]
+        theme["excluded"] = [c for c in rows if c["excluded_reason"]]
         return theme
     finally:
         db.close()
