@@ -33,6 +33,8 @@ from app.api.v2_shorts_feed import router as shorts_feed_router
 from app.api.factor_engine import router as factor_router
 from app.api.v2_thesis import router as thesis_router
 from app.api.v2_product import router as product_router
+from app.api.v2_cron import router as cron_router, external_cron_enabled
+from app.workers.cron_jobs import run_job
 from app.core.database import check_db, SessionLocal
 
 
@@ -67,285 +69,67 @@ def init_db():
         db.close()
 
 
-def _run_advisor_job():
-    """매일 새벽 7시(KST) 일일 어드바이저 리포트 발송"""
-    import subprocess, sys
-    print("📧 [SCHEDULER] 어드바이저 리포트 자동 시작...")
-    try:
-        result = subprocess.run(
-            [sys.executable, "-m", "app.agents.advisor", "--skip-etl"],
-            capture_output=True, text=True, timeout=600,
-            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        )
-        print(f"✅ [SCHEDULER] 어드바이저 완료\n{result.stdout[-300:] if result.stdout else ''}")
-    except Exception as e:
-        print(f"❌ [SCHEDULER] 어드바이저 오류: {e}")
-
-
-def _run_weekly_report_job():
-    """매주 월요일 08:00(KST) 주간 관심종목 리포트 이메일 발송"""
-    import subprocess, sys
-    print("📧 [SCHEDULER] 주간 리포트 발송 시작...")
-    try:
-        result = subprocess.run(
-            [sys.executable, "-c",
-             "from app.workers.weekly_report import run_weekly_report; run_weekly_report()"],
-            capture_output=True, text=True, timeout=600,
-            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        )
-        print(f"✅ [SCHEDULER] 주간 리포트 완료\n{result.stdout[-300:] if result.stdout else ''}")
-    except Exception as e:
-        print(f"❌ [SCHEDULER] 주간 리포트 오류: {e}")
-
-
-def _run_price_alert_job():
-    """매일 16:00(KST) 목표가 알림 체크 (장 마감 후)"""
-    import subprocess, sys
-    print("🔔 [SCHEDULER] 목표가 알림 체크 시작...")
-    try:
-        result = subprocess.run(
-            [sys.executable, "-c",
-             "from app.workers.price_alert import run_price_alerts; run_price_alerts()"],
-            capture_output=True, text=True, timeout=300,
-            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        )
-        print(f"✅ [SCHEDULER] 목표가 알림 완료\n{result.stdout[-300:] if result.stdout else ''}")
-        if result.returncode != 0:
-            print(f"⚠️ [SCHEDULER] stderr: {result.stderr[-200:]}")
-    except Exception as e:
-        print(f"❌ [SCHEDULER] 목표가 알림 오류: {e}")
-
-
-def _run_quarterly_alert_job():
-    """매일 07:30(KST) 분기보고서 공시 감지 → 내 종목 보유 유저 카카오 알림"""
-    import subprocess, sys
-    print("📋 [SCHEDULER] 분기보고서 알림 체크 시작...")
-    try:
-        result = subprocess.run(
-            [sys.executable, "-c",
-             "from app.workers.quarterly_alert import run_quarterly_alerts; run_quarterly_alerts()"],
-            capture_output=True, text=True, timeout=300,
-            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        )
-        print(f"✅ [SCHEDULER] 분기보고서 알림 완료\n{result.stdout[-300:] if result.stdout else ''}")
-        if result.returncode != 0:
-            print(f"⚠️ [SCHEDULER] stderr: {result.stderr[-200:]}")
-    except Exception as e:
-        print(f"❌ [SCHEDULER] 분기보고서 알림 오류: {e}")
-
-
-def _run_accuracy_job():
-    """매주 일요일 23:00(KST) 정확도 검증 자동 실행"""
-    import subprocess, sys
-    print("📊 [SCHEDULER] 정확도 검증 자동 시작...")
-    try:
-        result = subprocess.run(
-            [sys.executable, "-m", "app.agents.accuracy_validator"],
-            capture_output=True, text=True, timeout=1800,
-            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        )
-        print(f"✅ [SCHEDULER] 정확도 검증 완료\n{result.stdout[-500:] if result.stdout else ''}")
-        if result.returncode != 0:
-            print(f"⚠️ [SCHEDULER] 정확도 검증 stderr: {result.stderr[-300:]}")
-    except Exception as e:
-        print(f"❌ [SCHEDULER] 정확도 검증 오류: {e}")
-
-
-def _run_weight_tuner_job():
-    """매주 일요일 23:30(KST) 가중치 자동 조정 분석 (정확도 검증 직후)"""
-    import subprocess, sys
-    print("⚖️ [SCHEDULER] 가중치 자동 조정 분석 시작...")
-    try:
-        result = subprocess.run(
-            [sys.executable, "-m", "app.agents.weight_tuner"],
-            capture_output=True, text=True, timeout=300,
-            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        )
-        print(f"✅ [SCHEDULER] 가중치 분석 완료\n{result.stdout[-500:] if result.stdout else ''}")
-        if result.returncode != 0:
-            print(f"⚠️ [SCHEDULER] 가중치 분석 stderr: {result.stderr[-200:]}")
-    except Exception as e:
-        print(f"❌ [SCHEDULER] 가중치 분석 오류: {e}")
-
-
-def _run_threads_script(script: str, *script_args: str, label: str, timeout: int = 300):
-    """threads-auto 디렉터리에서 스크립트를 실행한다 (발행·큐 보충 공통)."""
-    import subprocess, sys
-    repo_root = os.path.dirname(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    )
-    threads_dir = os.path.join(repo_root, "threads-auto")
-    if not os.path.isdir(threads_dir):
-        print(f"⚠️ [SCHEDULER] threads-auto 경로 없음: {threads_dir}")
-        return
-    print(f"🧵 [SCHEDULER] {label} 시작...")
-    env = dict(os.environ)
-    # 컨테이너 파일시스템은 재배포마다 초기화되므로 큐는 DB에 둔다.
-    env.setdefault("CONTENT_QUEUE_BACKEND", "postgres")
-    try:
-        result = subprocess.run(
-            [sys.executable, script, *script_args],
-            capture_output=True, text=True, timeout=timeout,
-            cwd=threads_dir, env=env,
-        )
-        print(f"✅ [SCHEDULER] {label} 완료\n{result.stdout[-500:] if result.stdout else ''}")
-        if result.returncode != 0:
-            print(f"⚠️ [SCHEDULER] {label} stderr: {result.stderr[-300:]}")
-    except Exception as e:
-        print(f"❌ [SCHEDULER] {label} 오류: {e}")
-
-
-def _run_threads_publish_job():
-    """월·수·금 18:30(KST) Threads 자동 발행 — 큐의 다음 pending 1건"""
-    _run_threads_script("main.py", "--once", label="Threads 발행")
-
-
-def _run_threads_refill_job():
-    """일요일 21:00(KST) 큐 자동 보충 — 대기가 목표치보다 적으면 채운다.
-
-    발행일(월·수·금)보다 앞서 돌려서, 오너가 preview로 걸러낼 시간을 남긴다.
-    """
-    _run_threads_script(
-        "devlog_generator.py", "--refill", label="Threads 큐 보충", timeout=600
-    )
-
-
-async def _run_news_job():
-    """
-    매일 새벽 4시(KST) 뉴스 감성 분석 실행 (Lazy 모드)
-    구독자 0명 단계 비용 최소화:
-    - 업종 분석만 자동 실행 (10개, ~$0.05/일)
-    - 종목 분석은 사용자 조회 시 lazy 트리거 (v2_news.py에서 처리)
-    - 구독자 100명+ 모이면 추가 등급 분석 켤 것
-    """
-    print("📰 [SCHEDULER] 뉴스 감성 분석 자동 시작 (Lazy 모드: 업종만)...")
-    try:
-        from app.workers.news_worker import run_news_analysis
-        # 업종 분석만 (10개 업종)
-        await run_news_analysis(grade_filter=None, limit=None, sector_only=True)
-        print("✅ [SCHEDULER] 업종 감성 분석 완료 (종목은 사용자 조회 시 lazy 분석)")
-    except Exception as e:
-        print(f"❌ [SCHEDULER] 뉴스 분석 오류: {e}")
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    init_db()
-
-    # ── APScheduler: 새벽 자동 실행 ──────────────────────────────
+def _start_internal_scheduler():
+    """CRON_SECRET이 없을 때만 쓰는 웹서버 내부 APScheduler (서버가 항상 깨어 있어야 함)"""
     try:
         from apscheduler.schedulers.asyncio import AsyncIOScheduler
         from apscheduler.triggers.cron import CronTrigger
 
         scheduler = AsyncIOScheduler(timezone="Asia/Seoul")
 
-        # 매일 새벽 2:00 KST — ETL (전종목 재무데이터 수집)
-        # v2_etl의 가드 러너 사용: 중복 실행 방지 + /api/v2/etl/status로 실행 기록 확인 가능
+        # 매일 새벽 2:00 KST — ETL (v2_etl의 가드 러너: 중복 실행 방지 + /api/v2/etl/status 기록)
         scheduler.add_job(
             run_scheduled_etl,
             CronTrigger(hour=2, minute=0, timezone="Asia/Seoul"),
-            id="etl_daily",
-            name="Daily ETL",
-            replace_existing=True,
+            id="etl_daily", name="Daily ETL", replace_existing=True,
         )
 
-        # 매일 새벽 4:00 KST — 뉴스 감성 분석 (ETL 완료 후)
-        scheduler.add_job(
-            _run_news_job,
-            CronTrigger(hour=4, minute=0, timezone="Asia/Seoul"),
-            id="news_daily",
-            name="Daily News Sentiment",
-            replace_existing=True,
-        )
-
-        # 매일 새벽 7:00 KST — 일일 어드바이저 리포트
-        scheduler.add_job(
-            lambda: asyncio.get_event_loop().run_in_executor(None, _run_advisor_job),
-            CronTrigger(hour=7, minute=0, timezone="Asia/Seoul"),
-            id="advisor_daily",
-            name="Daily Advisor Report",
-            replace_existing=True,
-        )
-
-        # 매일 07:30 KST — 분기보고서 공시 감지 → 내 종목 카카오 알림
-        scheduler.add_job(
-            lambda: asyncio.get_event_loop().run_in_executor(None, _run_quarterly_alert_job),
-            CronTrigger(hour=7, minute=30, timezone="Asia/Seoul"),
-            id="quarterly_alert_daily",
-            name="Daily Quarterly Report Alert",
-            replace_existing=True,
-        )
-
-        # 매주 월요일 08:00 KST — 주간 관심종목 리포트
-        scheduler.add_job(
-            lambda: asyncio.get_event_loop().run_in_executor(None, _run_weekly_report_job),
-            CronTrigger(day_of_week="mon", hour=8, minute=0, timezone="Asia/Seoul"),
-            id="weekly_report",
-            name="Weekly Watchlist Report",
-            replace_existing=True,
-        )
-
-        # 매일 16:00 KST — 목표가 알림 (장 마감 후)
-        scheduler.add_job(
-            lambda: asyncio.get_event_loop().run_in_executor(None, _run_price_alert_job),
-            CronTrigger(hour=16, minute=0, timezone="Asia/Seoul"),
-            id="price_alert_daily",
-            name="Daily Price Alert",
-            replace_existing=True,
-        )
-
-        # 매주 일요일 23:00 KST — 정확도 검증
-        scheduler.add_job(
-            lambda: asyncio.get_event_loop().run_in_executor(None, _run_accuracy_job),
-            CronTrigger(day_of_week="sun", hour=23, minute=0, timezone="Asia/Seoul"),
-            id="accuracy_weekly",
-            name="Weekly Accuracy Validation",
-            replace_existing=True,
-        )
-
-        # 매주 일요일 23:30 KST — 가중치 자동 조정 분석 (정확도 검증 30분 후)
-        scheduler.add_job(
-            lambda: asyncio.get_event_loop().run_in_executor(None, _run_weight_tuner_job),
-            CronTrigger(day_of_week="sun", hour=23, minute=30, timezone="Asia/Seoul"),
-            id="weight_tuner_weekly",
-            name="Weekly Weight Tuner Analysis",
-            replace_existing=True,
-        )
-
-        # 월·수·금 18:30 KST — Threads 자동 발행 (주 3회)
-        # 요일/시각은 THREADS_POST_DAYS / THREADS_POST_TIME 으로 덮어쓸 수 있다.
-        # 값이 잘못돼도 다른 잡은 살아야 하므로 이 잡만 따로 감싼다.
+        # 나머지 잡은 cron_jobs.JOBS 이름 그대로, 전부 별도 프로세스에서 실행.
+        # Threads 발행 요일/시각은 THREADS_POST_DAYS / THREADS_POST_TIME 으로 덮어쓸 수 있다.
         _t_days = os.getenv("THREADS_POST_DAYS", "mon,wed,fri")
         _t_time = os.getenv("THREADS_POST_TIME", "18:30")
+        schedule = [
+            ("news_daily", dict(hour=4, minute=0)),
+            ("advisor_daily", dict(hour=7, minute=0)),
+            ("quarterly_alert_daily", dict(hour=7, minute=30)),
+            ("weekly_report", dict(day_of_week="mon", hour=8, minute=0)),
+            ("price_alert_daily", dict(hour=16, minute=0)),
+            ("accuracy_weekly", dict(day_of_week="sun", hour=23, minute=0)),
+            ("weight_tuner_weekly", dict(day_of_week="sun", hour=23, minute=30)),
+            ("threads_refill", dict(day_of_week="sun", hour=21, minute=0)),
+        ]
         try:
             _t_hour, _t_minute = (int(x) for x in _t_time.split(":"))
-            scheduler.add_job(
-                lambda: asyncio.get_event_loop().run_in_executor(None, _run_threads_publish_job),
-                CronTrigger(day_of_week=_t_days, hour=_t_hour, minute=_t_minute,
-                            timezone="Asia/Seoul"),
-                id="threads_publish",
-                name="Threads Auto Publish",
-                replace_existing=True,
-            )
-            _t_desc = f"{_t_days} {_t_time}"
+            schedule.append(("threads_publish", dict(day_of_week=_t_days, hour=_t_hour, minute=_t_minute)))
         except Exception as e:
+            # 값이 잘못돼도 다른 잡은 살아야 하므로 이 잡만 건너뛴다.
             print(f"⚠️ [SCHEDULER] 스레드 발행 스케줄 등록 실패 (무시): {e}")
-            _t_desc = "등록 안 됨"
 
-        # 매주 일요일 21:00 KST — 스레드 큐 자동 보충 (다음 주 발행분 미리 채움)
-        scheduler.add_job(
-            lambda: asyncio.get_event_loop().run_in_executor(None, _run_threads_refill_job),
-            CronTrigger(day_of_week="sun", hour=21, minute=0, timezone="Asia/Seoul"),
-            id="threads_refill",
-            name="Threads Queue Refill",
-            replace_existing=True,
-        )
+        for name, when in schedule:
+            scheduler.add_job(
+                lambda name=name: asyncio.get_event_loop().run_in_executor(None, run_job, name),
+                CronTrigger(timezone="Asia/Seoul", **when),
+                id=name, name=name, replace_existing=True,
+            )
 
         scheduler.start()
-        print("✅ [SCHEDULER] ETL 02:00 | 뉴스 04:00 | 어드바이저 07:00 | 분기보고서알림 07:30 | 주간리포트 월 08:00 | 목표가알림 16:00 | 정확도 일 23:00 | 가중치분석 일 23:30 | 스레드발행 "
-              f"{_t_desc} | 스레드큐보충 일 21:00 KST")
+        print("✅ [SCHEDULER] 내부 스케줄러: etl_daily, " + ", ".join(n for n, _ in schedule))
     except Exception as e:
         print(f"⚠️ [SCHEDULER] 스케줄러 시작 실패 (무시): {e}")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+
+    # ── 정기 잡 ─────────────────────────────────────────────────
+    # CRON_SECRET이 있으면 외부(GitHub Actions → /api/v2/cron/*, /api/v2/etl/run)가 잡을 깨워 부른다.
+    # 이때 내부 스케줄러를 켜면 같은 잡이 두 번 돌므로 끈다. Railway Serverless를 켜려면 이 모드여야 한다.
+    if external_cron_enabled():
+        print("⏰ [SCHEDULER] CRON_SECRET 설정됨 — 내부 스케줄러 끔. "
+              "GitHub Actions(scheduled-jobs.yml, daily-etl.yml)가 잡을 호출한다.")
+    else:
+        _start_internal_scheduler()
 
     yield
 
@@ -395,6 +179,7 @@ app.include_router(shorts_feed_router)
 app.include_router(factor_router)
 app.include_router(thesis_router)
 app.include_router(product_router)
+app.include_router(cron_router)
 
 
 @app.get("/api/health")

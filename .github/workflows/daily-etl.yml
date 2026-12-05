@@ -11,11 +11,23 @@ on:
 jobs:
   trigger-etl:
     runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      # 기본값은 운영 주소. 다른 환경이면 repo Variables의 TENBAGGER_API_BASE로 덮어쓸 수 있음.
+      BASE: ${{ vars.TENBAGGER_API_BASE || 'https://tenbagger-production.up.railway.app' }}
     steps:
+      - name: 서버 깨우기
+        run: |
+          # Railway Serverless로 자고 있으면 첫 요청이 502일 수 있다(콜드 부팅). 200이 올 때까지 재시도.
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$BASE/api/health" || true)
+            echo "health 시도 $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 15
+          done
+          echo "::error::서버가 깨어나지 않음"; exit 1
+
       - name: Trigger ETL on Railway
-        env:
-          # 기본값은 운영 주소. 다른 환경이면 repo Variables의 TENBAGGER_API_BASE로 덮어쓸 수 있음.
-          BASE: ${{ vars.TENBAGGER_API_BASE || 'https://tenbagger-production.up.railway.app' }}
         run: |
           echo "ETL 트리거: $BASE"
           code=$(curl -s -o resp.json -w "%{http_code}" \
@@ -27,3 +39,29 @@ jobs:
             echo "::error::ETL 트리거 실패 (HTTP $code)"
             exit 1
           fi
+
+      - name: ETL 끝날 때까지 폴링
+        run: |
+          # 1분마다 상태 조회. 이 응답이 서버의 아웃바운드 트래픽이라 ETL 도중 Railway가 재우지 않는다.
+          fails=0
+          while true; do
+            sleep 60
+            code=$(curl -s -o st.json -w "%{http_code}" --max-time 30 "$BASE/api/v2/etl/status" || true)
+            if [ "$code" != "200" ]; then
+              fails=$((fails + 1)); echo "상태 조회 실패 HTTP $code ($fails/5)"
+              [ "$fails" -ge 5 ] && { echo "::error::상태 조회 연속 실패"; exit 1; }
+              continue
+            fi
+            fails=0
+            if [ "$(jq -r '.running' st.json)" = "false" ]; then
+              cat st.json; echo
+              if [ "$(jq -r '.started_at' st.json)" = "null" ]; then
+                echo "::error::실행 기록이 사라짐 (서버 재시작 의심)"; exit 1
+              fi
+              if [ "$(jq -r '.last_error' st.json)" != "null" ]; then
+                echo "::error::ETL 실패"; exit 1
+              fi
+              exit 0
+            fi
+            echo "ETL 실행 중... $(date -u +%H:%M:%S)"
+          done
