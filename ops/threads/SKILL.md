@@ -6,9 +6,10 @@
 
 **입력과 위치**
 - 글감: `CHANGELOG.md` 최근 항목 (`### 배경` = AS-IS, `### 추가/변경/수정` = TO-BE)
-- 실행: tenbagger 백엔드 APScheduler (`backend/app/main.py`)
+- 실행: Railway에 `CRON_SECRET`이 있으면 GitHub Actions `scheduled-jobs.yml` → `POST /api/v2/cron/{잡}`, 없으면 백엔드 내부 APScheduler (`backend/app/main.py`). 잡 본체는 `backend/app/workers/cron_jobs.py`.
   - `threads_refill` 일 21:00 KST — 대기 글이 3건(`QUEUE_TARGET_PENDING`)보다 적으면 보충
-  - `threads_publish` 월·수·금 18:30 KST (`THREADS_POST_DAYS`, `THREADS_POST_TIME`으로 변경)
+  - `threads_publish` 월·수·금 18:30 KST. 외부 모드에서는 워크플로우 cron을 고쳐 바꾼다 (`THREADS_POST_DAYS`, `THREADS_POST_TIME`은 내부 모드에서만)
+  - 발행이 안 됐으면 GitHub Actions 탭의 "Scheduled Jobs" 실행 기록부터 본다 (GitHub 크론은 늦게 뜨거나 드물게 빠질 수 있다)
 
 ## 단계
 1. **INTERVIEW** — 아직 글이 되지 않은 CHANGELOG 항목을 최신 5개(`MAX_BACKLOG`) 안에서 고른다.

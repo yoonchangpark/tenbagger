@@ -1,0 +1,130 @@
+name: Scheduled Jobs (Railway wake + trigger)
+
+# Railway Serverless(App Sleeping)를 켜도 정기 잡이 돌게, 외부(GitHub)에서 서버를 깨워 잡을 부른다.
+# 서버 쪽: backend/app/api/v2_cron.py (CRON_SECRET이 설정돼야 동작, 그때 내부 APScheduler는 꺼짐)
+# ETL(02:00 KST)은 daily-etl.yml이 따로 맡는다.
+#
+# GitHub 크론은 정시에서 몇 분~수십 분 늦게 뜨는 일이 흔하다. 그래서 목표 시각 15분 전에 띄우고,
+# 러너 안에서 목표 시각까지 기다렸다가 호출한다. 늦게 뜨면 바로 호출한다.
+# 잡이 도는 동안 1분마다 상태를 폴링한다. 그 응답이 서버의 아웃바운드 트래픽이라 Railway가 재우지 않는다.
+#
+# 아래 cron 문자열은 "잡 선택" 단계의 case 문과 글자 그대로 맞아야 한다. (UTC 기준, KST = UTC+9)
+on:
+  schedule:
+    - cron: "45 18 * * *"     # news_daily            매일 04:00 KST
+    - cron: "45 21 * * *"     # advisor_daily         매일 07:00 KST
+    - cron: "15 22 * * *"     # quarterly_alert_daily 매일 07:30 KST
+    - cron: "45 22 * * 0"     # weekly_report         월 08:00 KST
+    - cron: "45 6 * * *"      # price_alert_daily     매일 16:00 KST
+    - cron: "45 13 * * 0"     # accuracy_weekly       일 23:00 KST
+    - cron: "15 14 * * 0"     # weight_tuner_weekly   일 23:30 KST
+    - cron: "15 9 * * 1,3,5"  # threads_publish       월·수·금 18:30 KST
+    - cron: "45 11 * * 0"     # threads_refill        일 21:00 KST
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "바로 실행할 잡"
+        required: true
+        type: choice
+        options:
+          - news_daily
+          - advisor_daily
+          - quarterly_alert_daily
+          - weekly_report
+          - price_alert_daily
+          - accuracy_weekly
+          - weight_tuner_weekly
+          - threads_publish
+          - threads_refill
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      BASE: ${{ vars.TENBAGGER_API_BASE || 'https://tenbagger-production.up.railway.app' }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: 잡 선택
+        id: pick
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_JOB: ${{ github.event.inputs.job }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::GitHub Secrets에 CRON_SECRET이 없다"; exit 1
+          fi
+          if [ -n "$INPUT_JOB" ]; then
+            echo "job=$INPUT_JOB" >> "$GITHUB_OUTPUT"; echo "target=" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # 목표 시각은 UTC HH:MM (띄운 날과 같은 UTC 날짜)
+          case "$SCHEDULE" in
+            "45 18 * * *")    job=news_daily;            target=19:00 ;;
+            "45 21 * * *")    job=advisor_daily;         target=22:00 ;;
+            "15 22 * * *")    job=quarterly_alert_daily; target=22:30 ;;
+            "45 22 * * 0")    job=weekly_report;         target=23:00 ;;
+            "45 6 * * *")     job=price_alert_daily;     target=07:00 ;;
+            "45 13 * * 0")    job=accuracy_weekly;       target=14:00 ;;
+            "15 14 * * 0")    job=weight_tuner_weekly;   target=14:30 ;;
+            "15 9 * * 1,3,5") job=threads_publish;       target=09:30 ;;
+            "45 11 * * 0")    job=threads_refill;        target=12:00 ;;
+            *) echo "::error::매핑 없는 스케줄: $SCHEDULE"; exit 1 ;;
+          esac
+          echo "job=$job" >> "$GITHUB_OUTPUT"
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+
+      - name: 목표 시각까지 대기
+        if: steps.pick.outputs.target != ''
+        env:
+          TARGET: ${{ steps.pick.outputs.target }}
+        run: |
+          now=$(date -u +%s)
+          tgt=$(date -u -d "today $TARGET" +%s)
+          wait=$((tgt - now))
+          if [ "$wait" -gt 0 ] && [ "$wait" -le 3600 ]; then
+            echo "${wait}초 대기 (목표 $TARGET UTC)"; sleep "$wait"
+          else
+            echo "대기 없음 (now=$(date -u +%H:%M), 목표 $TARGET UTC)"
+          fi
+
+      - name: 서버 깨우기
+        run: |
+          # 자고 있던 서비스의 첫 요청은 502가 날 수 있다(콜드 부팅). 200이 올 때까지 재시도.
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$BASE/api/health" || true)
+            echo "health 시도 $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 15
+          done
+          echo "::error::서버가 깨어나지 않음"; exit 1
+
+      - name: 잡 실행 후 끝날 때까지 폴링
+        env:
+          JOB: ${{ steps.pick.outputs.job }}
+        run: |
+          url="$BASE/api/v2/cron/$JOB"
+          code=$(curl -s -o resp.json -w "%{http_code}" --max-time 30 -X POST -H "X-Cron-Token: $CRON_SECRET" "$url")
+          echo "트리거 $JOB: HTTP $code"; cat resp.json; echo
+          if [ "$code" != "200" ]; then echo "::error::트리거 실패 (HTTP $code)"; exit 1; fi
+          run_id=$(jq -r '.run_id' resp.json)
+
+          fails=0
+          while true; do
+            sleep 60
+            code=$(curl -s -o st.json -w "%{http_code}" --max-time 30 -H "X-Cron-Token: $CRON_SECRET" "$url" || true)
+            if [ "$code" != "200" ]; then
+              fails=$((fails + 1)); echo "상태 조회 실패 HTTP $code ($fails/5)"
+              [ "$fails" -ge 5 ] && { echo "::error::상태 조회 연속 실패"; exit 1; }
+              continue
+            fi
+            fails=0
+            if [ "$(jq -r '.run_id' st.json)" != "$run_id" ]; then
+              echo "::error::실행 기록이 사라짐 (서버 재시작 의심)"; cat st.json; exit 1
+            fi
+            if [ "$(jq -r '.running' st.json)" = "false" ]; then
+              cat st.json; echo
+              [ "$(jq -r '.ok' st.json)" = "true" ] && exit 0
+              echo "::error::$JOB 실패"; exit 1
+            fi
+            echo "실행 중... $(date -u +%H:%M:%S)"
+          done

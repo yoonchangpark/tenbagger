@@ -2,6 +2,25 @@
 
 ---
 
+## v9.0 — 정기 잡을 외부 트리거로 분리: Railway Serverless 켜도 스케줄 유지 (2026-12)
+
+### 배경
+- Railway `tenbagger` 서비스가 하는 일 없이도 600~700MB를 24시간 잡고 있어 메모리 요금이 계속 나온다 (이번 주기 RAM $8.37).
+- Serverless(App Sleeping)를 켜면 쉬는 동안 요금이 거의 0이 되지만, 정기 잡 10개가 웹서버 안 APScheduler에 묶여 있어 서버가 자면 잡도 멈춘다.
+- 뉴스 잡(04:00)만 웹서버 프로세스 안에서 돌아, 끝난 뒤에도 메모리가 반환되지 않았다.
+
+### 추가
+- **`POST /api/v2/cron/{job}`**, **`GET /api/v2/cron/{job}`** (`backend/app/api/v2_cron.py`): 9개 잡(`news_daily`, `advisor_daily`, `quarterly_alert_daily`, `weekly_report`, `price_alert_daily`, `accuracy_weekly`, `weight_tuner_weekly`, `threads_publish`, `threads_refill`)을 밖에서 부르고 결과를 조회한다. `X-Cron-Token` 헤더가 환경변수 `CRON_SECRET`과 같아야 하고, 같은 잡이 돌고 있으면 새로 시작하지 않는다.
+- **`.github/workflows/scheduled-jobs.yml`**: 목표 시각 15분 전에 떠서 그 시각까지 기다린 뒤 서버를 깨우고(502면 재시도) 잡을 부른 다음, 끝날 때까지 1분마다 상태를 본다. 그 응답이 서버의 바깥 트래픽이라 잡 도중 Railway가 재우지 않는다. 수동 실행 버튼(잡 선택) 포함.
+
+### 변경
+- 잡 실행 코드를 `backend/app/workers/cron_jobs.py` 한 곳으로 모았다. 내부 스케줄러와 외부 트리거가 같은 함수를 쓴다.
+- **뉴스 잡도 별도 프로세스**(`python -m app.workers.news_worker --sector-only`, 제한 30분)에서 돈다.
+- `CRON_SECRET`이 설정되면 내부 APScheduler(ETL 포함)를 켜지 않는다. 설정이 없으면 지금처럼 내부 스케줄러가 돈다. 이 모드에서는 `THREADS_POST_DAYS`/`THREADS_POST_TIME`이 아니라 워크플로우의 cron이 발행 시각을 정한다.
+- `daily-etl.yml`: 호출 전에 서버를 깨우고, ETL이 끝날 때까지 1분마다 `/api/v2/etl/status`를 보며 실패하면 Actions를 실패로 표시한다.
+
+---
+
 ## v8.9 — 제품 흐름 v2 4단계: 새 화면 `/v2.html` (2026-11)
 
 ### 추가
