@@ -39,6 +39,9 @@ JOBS: dict[str, dict] = {
     "weight_tuner_weekly": dict(
         label="가중치 자동 조정 분석",
         argv=["-m", "app.agents.weight_tuner"], timeout=300),
+    "product_refresh": dict(
+        label="테마 후보 판정·승인 스냅샷",
+        argv=["-m", "app.workers.product_refresh"], timeout=1800),
     "threads_publish": dict(
         label="Threads 발행",
         argv=["main.py", "--once"], timeout=300, threads=True),

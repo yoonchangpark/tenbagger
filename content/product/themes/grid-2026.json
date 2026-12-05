@@ -1,0 +1,83 @@
+{
+ "id": "grid-2026",
+ "name": "전력망 교체 주기",
+ "line": "AI 데이터센터의 전력 수요와 노후 송배전망 교체가 겹쳐 변압기·전선 수요가 여러 해 이어진다.",
+ "competence": "전기를 더 많이, 더 멀리 보내려면 변압기와 전선이 더 필요하다. 한 문장으로 설명되는 흐름이다.",
+ "money": "설비를 짓는 전력회사보다 납기를 쥔 변압기 제조사. 국제에너지기구(IEA)는 부품 가격 상승과 공급망 압박이 송전망 구축을 늦춘다고 진단했다. 공급이 늦는 동안 만드는 쪽이 가격을 정한다.",
+ "invert": "해외 경쟁사 증설이 끝나 납기가 짧아지거나, 데이터센터 투자가 꺾이면 틀린다. 신호: 수주잔고 감소, 납기 단축·단가 인하 기사, 공급계약 공시 간격이 벌어짐.",
+ "safety": "HD현대일렉트릭·산일전기처럼 이미 크게 오른 종목이 많다. 종목마다 '시장은 아직 모르나' 신호를 보고, '가격에 반영 중'이면 시나리오를 보수적으로 읽는다.",
+ "sources": [
+  {
+   "title": "IEA, Building the Future Transmission Grid (공급망 압박·부품 가격 상승)",
+   "url": "https://www.iea.org/reports/building-the-future-transmission-grid"
+  },
+  {
+   "title": "IEA 보도자료: 부품 가격 상승과 공급망 압박이 송전망 구축을 늦춘다",
+   "url": "https://www.iea.org/news/rising-component-prices-and-supply-chain-pressures-are-hindering-the-development-of-transmission-grid-infrastructure"
+  }
+ ],
+ "status": "approved",
+ "approved_by": "ai-delegated",
+ "approved_at": "2026-12-05",
+ "candidates": [
+  {
+   "ticker": "033100",
+   "name": "제룡전기",
+   "stage": null,
+   "survival_pass": true
+  },
+  {
+   "ticker": "062040",
+   "name": "산일전기",
+   "stage": null,
+   "survival_pass": true
+  },
+  {
+   "ticker": "103590",
+   "name": "일진전기",
+   "stage": null,
+   "survival_pass": true
+  },
+  {
+   "ticker": "267260",
+   "name": "HD현대일렉트릭",
+   "stage": null,
+   "survival_pass": true
+  },
+  {
+   "ticker": "001440",
+   "name": "대한전선",
+   "stage": null,
+   "survival_pass": true
+  }
+ ],
+ "evidence": [
+  {
+   "ticker": "103590",
+   "link": 1,
+   "status": "확인",
+   "claim": "2026년에 단일판매·공급계약 체결 공시가 4/7, 5/12, 10/2, 11/19 네 차례 나왔다 (정정 공시 제외).",
+   "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261119800214",
+   "source_type": "DART 공시",
+   "checked_at": "2026-12-05"
+  },
+  {
+   "ticker": "267260",
+   "link": 1,
+   "status": "확인",
+   "claim": "2026년 7월·8월 단일판매·공급계약 체결 공시(기재정정 포함)가 있다.",
+   "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260827800365",
+   "source_type": "DART 공시",
+   "checked_at": "2026-12-05"
+  },
+  {
+   "ticker": "267260",
+   "link": 4,
+   "status": "미확인",
+   "claim": "2026-10-27 신규시설투자 공시. 회사가 생산능력을 늘리는 중이라 공급 부족이 풀리는 신호일 수도 있어 판단 보류.",
+   "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261027800235",
+   "source_type": "DART 공시",
+   "checked_at": "2026-12-05"
+  }
+ ]
+}
