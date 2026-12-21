@@ -38,11 +38,34 @@ def _load_env() -> None:
         logger.debug("python-dotenv 미설치 — OS 환경변수만 사용")
 
 
+def _seed_batch(queue) -> None:
+    """저장소에 커밋된 첫 발행 배치(seed_batch1.json)를 큐에 한 번만 적재한다."""
+    import json as _json
+    from pathlib import Path as _Path
+    seed = _Path(__file__).with_name("seed_batch1.json")
+    if not seed.exists():
+        return
+    try:
+        items = _json.loads(seed.read_text(encoding="utf-8"))
+    except Exception:
+        logger.exception("seed_batch1.json 읽기 실패")
+        return
+    added = 0
+    for item in items:
+        key = item.get("source_key", "")
+        if key and not queue.has_source(key):
+            queue.add(item["text"], source_key=key)
+            added += 1
+    if added:
+        logger.info("첫 발행 배치 %d건 큐 적재", added)
+
+
 def main() -> int:
     _load_env()
     args = sys.argv[1:]
 
     queue = build_queue()
+    _seed_batch(queue)
 
     if args and args[0] == "--add":
         rest = args[1:]
