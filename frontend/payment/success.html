@@ -61,6 +61,7 @@
   </div>
 </div>
 
+<script src="/funnel.js"></script>
 <script>
   const API = "";
 
@@ -103,6 +104,7 @@
       const data = await res.json();
       if (res.ok) {
         gtag('event','payment_complete',{plan:tier,value:amount});
+        window.tbTrack && window.tbTrack('payment_complete');
         setStatus(`${TIER_LABELS[tier] || tier} 구독이 시작됐습니다. 바로 이용해 보세요!`, "");
 
         // 구독 정보 표시
