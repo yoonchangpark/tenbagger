@@ -226,10 +226,10 @@
     <div class="filter-group">
       <label>등급</label>
       <div class="btn-group" id="gradeGroup">
-        <button class="toggle-btn grade-TENBAGGER active" data-grade="TENBAGGER" onclick="toggleGrade(this)">✨ 텐배거</button>
-        <button class="toggle-btn grade-COMPOUNDER active" data-grade="COMPOUNDER" onclick="toggleGrade(this)">💙 컴파운더</button>
-        <button class="toggle-btn grade-WATCHLIST active" data-grade="WATCHLIST" onclick="toggleGrade(this)">🌟 관심종목</button>
-        <button class="toggle-btn grade-AVOID" data-grade="AVOID" onclick="toggleGrade(this)">🚫 회피</button>
+        <button class="toggle-btn grade-TENBAGGER active" data-grade="TENBAGGER" onclick="toggleGrade(this)">재무점수 상위 구간</button>
+        <button class="toggle-btn grade-COMPOUNDER active" data-grade="COMPOUNDER" onclick="toggleGrade(this)">재무점수 중상위</button>
+        <button class="toggle-btn grade-WATCHLIST active" data-grade="WATCHLIST" onclick="toggleGrade(this)">재무점수 중간</button>
+        <button class="toggle-btn grade-AVOID" data-grade="AVOID" onclick="toggleGrade(this)">재무점수 하위</button>
       </div>
     </div>
 
@@ -372,10 +372,10 @@
 
     <!-- 등급별 요약 카드 -->
     <div class="summary-grid" id="summaryGrid">
-      <div class="summary-card"><div class="s-grade" style="color:#10b981">✨ TENBAGGER</div><div class="s-count" id="cnt-TENBAGGER">-</div><div class="s-avg" id="avg-TENBAGGER"></div></div>
-      <div class="summary-card"><div class="s-grade" style="color:#60a5fa">💙 COMPOUNDER</div><div class="s-count" id="cnt-COMPOUNDER">-</div><div class="s-avg" id="avg-COMPOUNDER"></div></div>
-      <div class="summary-card"><div class="s-grade" style="color:#fbbf24">🌟 WATCHLIST</div><div class="s-count" id="cnt-WATCHLIST">-</div><div class="s-avg" id="avg-WATCHLIST"></div></div>
-      <div class="summary-card"><div class="s-grade" style="color:#f87171">🚫 AVOID</div><div class="s-count" id="cnt-AVOID">-</div><div class="s-avg" id="avg-AVOID"></div></div>
+      <div class="summary-card"><div class="s-grade" style="color:#10b981">재무점수 상위 구간</div><div class="s-count" id="cnt-TENBAGGER">-</div><div class="s-avg" id="avg-TENBAGGER"></div></div>
+      <div class="summary-card"><div class="s-grade" style="color:#60a5fa">재무점수 중상위</div><div class="s-count" id="cnt-COMPOUNDER">-</div><div class="s-avg" id="avg-COMPOUNDER"></div></div>
+      <div class="summary-card"><div class="s-grade" style="color:#fbbf24">재무점수 중간</div><div class="s-count" id="cnt-WATCHLIST">-</div><div class="s-avg" id="avg-WATCHLIST"></div></div>
+      <div class="summary-card"><div class="s-grade" style="color:#f87171">재무점수 하위</div><div class="s-count" id="cnt-AVOID">-</div><div class="s-avg" id="avg-AVOID"></div></div>
     </div>
 
     <!-- 섹터 분포 요약 -->
@@ -427,6 +427,8 @@
 
 <script>
   const API = "";
+  // 옛 재무 점수 등급 → 화면 표시는 중립 표현 (API grade 값은 그대로)
+  const GRADE_NEUTRAL = {TENBAGGER:"재무점수 상위 구간",COMPOUNDER:"재무점수 중상위",WATCHLIST:"재무점수 중간",AVOID:"재무점수 하위"};
 
   // ── 구독 게이트 ── 로그인 토큰을 실어 보내면 기본 플랜 이상은 전체 결과를 받는다
   let _lastLimited = false;   // 직전 조회가 무료 개수 제한에 걸렸는지
@@ -903,7 +905,7 @@
               <div class="score-bar-bg"><div class="score-bar-fill" style="width:${(c.total_score||0)*10}%;background:${color}"></div></div>
             </div>
           </td>
-          <td><span class="grade grade-${c.grade}">${c.grade}</span></td>
+          <td><span class="grade grade-${c.grade}">${GRADE_NEUTRAL[c.grade] || c.grade}</span></td>
           <td style="text-align:left">
             <div><span class="sector-chip">${c.sector || "기타"}</span></div>
             <div style="margin-top:3px">${growthTag}${cycleTag}</div>

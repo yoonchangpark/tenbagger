@@ -343,6 +343,12 @@
       <a class="nav-link" id="authBtn" href="login.html" style="border-color:rgba(59,130,246,.4);color:#60a5fa;">로그인</a>
     </div>
   </header>
+  <div id="legacyGradeNotice" role="note" style="max-width:860px;margin:12px auto 0;padding:0 16px;">
+    <div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);border-radius:10px;padding:10px 16px;font-size:13px;line-height:1.6;color:#fcd34d;">
+      ⚠️ 기존 재무 점수 등급은 자체 백테스트에서 실패로 판정되어 참고용으로만 표시합니다.
+      새 방식(테마→5고리 근거)은 <a href="v2.html" style="color:#fbbf24;font-weight:700;">여기서 보세요 →</a>
+    </div>
+  </div>
   <script>
     /* 헤더 인증 버튼 초기화 */
     (function initAuthBtn() {
@@ -448,7 +454,7 @@
     </div>
 
     <!-- 현재 최고점수 텐배거 후보 (실시간) -->
-    <div class="landing-section-title">🏆 현재 최고점수 텐배거 후보</div>
+    <div class="landing-section-title">📊 현재 재무점수 최고 종목 <span style="font-size:11px;font-weight:500;color:var(--muted);">(참고용)</span></div>
     <div id="featCard">
       <div class="feat-card" style="pointer-events:none;">
         <div class="feat-header">
@@ -491,7 +497,7 @@
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
       <div class="landing-section-title" style="margin-bottom:0;">📊 상위 종목</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;" id="top5FilterTabs">
-        <button class="top5-tab active" onclick="switchTop5Tab(this,'TENBAGGER')">✨ TENBAGGER</button>
+        <button class="top5-tab active" onclick="switchTop5Tab(this,'TENBAGGER')">재무점수 상위</button>
         <button class="top5-tab" onclick="switchTop5Tab(this,'dividend')">💰 고배당</button>
         <button class="top5-tab" onclick="switchTop5Tab(this,'video')">▶ YouTube</button>
       </div>
@@ -574,6 +580,8 @@
 
   <script>
     const API = "";
+    // 옛 재무 점수 등급은 백테스트 실패 판정 → 화면에는 중립 표현만 쓴다 (API grade 값은 그대로)
+    const GRADE_NEUTRAL = {TENBAGGER:"재무점수 상위 구간",COMPOUNDER:"재무점수 중상위",WATCHLIST:"재무점수 중간",AVOID:"재무점수 하위"};
 
     // ── 구독 게이트 헬퍼 ── 401=비로그인, 403=등급 미달
     function authHeaders(){
@@ -800,7 +808,7 @@
     function renderResult(d){
       const sc=d.score;
       const color=scoreColor(sc.total_score);
-      const gl={TENBAGGER:"⭐ 텐배거 후보",COMPOUNDER:"🟢 우량 성장주",WATCHLIST:"🟡 관심 종목",AVOID:"🔴 회피"};
+      const gl=GRADE_NEUTRAL;
       const fins=[...d.financials].sort((a,b)=>a.year-b.year);
       const years=fins.map(f=>f.year+"년");
       const cats=[
@@ -1018,7 +1026,7 @@
 
       // Sticky 요약 배너
       const scoreCol = scoreColor(sc.total_score);
-      const gradeLabel = {TENBAGGER:"⭐ 텐배거",COMPOUNDER:"🟢 우량",WATCHLIST:"🟡 관심",AVOID:"🔴 회피"}[sc.grade]||sc.grade;
+      const gradeLabel = GRADE_NEUTRAL[sc.grade]||sc.grade;
       let banner = document.getElementById("stickySummary");
       if (!banner) { banner = document.createElement("div"); banner.id="stickySummary"; document.body.appendChild(banner); }
       banner.innerHTML =
@@ -1800,7 +1808,7 @@
     const VIDEO_LIST = Object.values(VIDEOS);
 
     function renderVideoCard(v, featured) {
-      const gradeBadge = `<span style="font-size:10px;font-weight:800;color:#10b981;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.35);border-radius:5px;padding:1px 7px;">${v.grade}</span>`;
+      const gradeBadge = `<span style="font-size:10px;font-weight:800;color:#10b981;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.35);border-radius:5px;padding:1px 7px;">${GRADE_NEUTRAL[v.grade]||v.grade}</span>`;
       const shortsBadge = v.shorts ? `<span style="font-size:10px;font-weight:800;color:#fff;background:#ff0000;border-radius:5px;padding:1px 6px;margin-left:4px;">▶ SHORTS</span>` : '';
       return `
         <a href="${v.url}" target="_blank" rel="noopener" class="vc"${featured ? ' style="border-color:rgba(16,185,129,.45);"' : ''}>
@@ -1873,7 +1881,7 @@
       function gradeBadge(g){
         const c={TENBAGGER:'#10b981',COMPOUNDER:'#60a5fa',WATCHLIST:'#fbbf24',AVOID:'#f87171'};
         const col=c[g]||'#9ca3af';
-        return `<span style="font-size:11px;font-weight:700;color:${col};background:${col}18;border:1px solid ${col}40;border-radius:6px;padding:2px 8px;">${g}</span>`;
+        return `<span style="font-size:11px;font-weight:700;color:${col};background:${col}18;border:1px solid ${col}40;border-radius:6px;padding:2px 8px;">${GRADE_NEUTRAL[g]||g}</span>`;
       }
       function fmtP(v){return v!=null?(v>0?'+':'')+v.toFixed(1)+'%':'-';}
 
@@ -1881,13 +1889,11 @@
         .then(r=>r.ok?r.json():null)
         .then(sum=>{
           if(!sum) return;
-          const tg=(sum.grades||[]).find(g=>g.grade==='TENBAGGER');
-          const cnt=tg?.count??0;
           const total=sum.total_analyzed??0;
           const badge=document.getElementById('trustBadge');
           const badgeText=document.getElementById('trustBadgeText');
-          if(badge&&badgeText&&cnt>0){
-            badgeText.textContent=`📊 KOSPI·KOSDAQ ${total?total.toLocaleString()+'종목':'전종목'} 분석 · 현재 TENBAGGER 등급 ${cnt}종목`;
+          if(badge&&badgeText&&total>0){
+            badgeText.textContent=`📊 KOSPI·KOSDAQ ${total.toLocaleString()}종목 재무 데이터 분석`;
             badge.style.display='';
           }
         }).catch(()=>{});

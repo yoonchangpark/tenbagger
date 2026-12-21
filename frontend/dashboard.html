@@ -406,8 +406,8 @@
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <button class="filter-btn active" id="recModeAll" onclick="showRankingView(this)">📊 TOP 10</button>
-        <button class="filter-btn" id="recModeTB" onclick="loadRecCards('TENBAGGER',this)" style="border-color:rgba(245,158,11,.3);color:#fbbf24;">⭐ TENBAGGER</button>
-        <button class="filter-btn" id="recModeCO" onclick="loadRecCards('COMPOUNDER',this)" style="border-color:rgba(16,185,129,.3);color:#34d399;">🟢 COMPOUNDER</button>
+        <button class="filter-btn" id="recModeTB" onclick="loadRecCards('TENBAGGER',this)" style="border-color:rgba(245,158,11,.3);color:#fbbf24;">재무점수 상위 구간</button>
+        <button class="filter-btn" id="recModeCO" onclick="loadRecCards('COMPOUNDER',this)" style="border-color:rgba(16,185,129,.3);color:#34d399;">재무점수 중상위</button>
         <button class="refresh-btn" id="rankRefreshBtn" onclick="loadRanking()">새로고침</button>
       </div>
     </div>
@@ -1011,8 +1011,8 @@
         <div>
           <label style="font-size:11px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px;">종목 선택</label>
           <select id="pfGrade" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;">
-            <option value="TENBAGGER">TENBAGGER만</option>
-            <option value="TENBAGGER,COMPOUNDER">TENBAGGER + COMPOUNDER</option>
+            <option value="TENBAGGER">재무점수 상위 구간만</option>
+            <option value="TENBAGGER,COMPOUNDER">재무점수 상위 구간 + 중상위</option>
             <option value="__WATCHLIST__">⭐ 내 관심종목</option>
           </select>
         </div>
@@ -1166,6 +1166,8 @@
 
 <script>
   const API = "";
+  // 옛 재무 점수 등급 → 화면 표시는 중립 표현 (API grade 값은 그대로)
+  const GRADE_NEUTRAL = {TENBAGGER:"재무점수 상위 구간",COMPOUNDER:"재무점수 중상위",WATCHLIST:"재무점수 중간",AVOID:"재무점수 하위"};
   let _corpCls = "";
   let _discDays = 7;
   let _rankChart = null;
@@ -1437,7 +1439,7 @@
             style="position:absolute;top:12px;right:12px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;"
             title="삭제">✕</button>
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
-            <span style="background:${color}22;color:${color};border:1px solid ${color}44;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;">${emoji} ${grade}</span>
+            <span style="background:${color}22;color:${color};border:1px solid ${color}44;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;">${emoji} ${GRADE_NEUTRAL[grade] || grade}</span>
             <span id="news-badge-${s.ticker}" style="display:none;"></span>
             <span style="font-size:11px;color:var(--muted);">${s.ticker}</span>
           </div>
@@ -1795,7 +1797,7 @@
                   return `<tr style="border-bottom:1px solid var(--border)22;">
                     <td style="padding:10px 12px;">
                       <div style="font-weight:600;">${h.name}</div>
-                      <div style="font-size:11px;color:var(--muted);">${h.ticker} · ${h.grade}</div>
+                      <div style="font-size:11px;color:var(--muted);">${h.ticker} · ${GRADE_NEUTRAL[h.grade] || h.grade}</div>
                     </td>
                     <td style="text-align:right;padding:10px 12px;">${h.weight?.toFixed(1)}%</td>
                     <td style="text-align:right;padding:10px 12px;color:var(--muted);">₩${h.entry_price?.toLocaleString()}</td>
@@ -2048,7 +2050,7 @@
       }
 
       const gradeColors = { TENBAGGER: "#f59e0b", COMPOUNDER: "#10b981", WATCHLIST: "#3b82f6", AVOID: "#ef4444" };
-      const gradeLabel  = { TENBAGGER: "⭐ 텐배거", COMPOUNDER: "🟢 컴파운더", WATCHLIST: "🟡 관심", AVOID: "🔴 회피" };
+      const gradeLabel  = GRADE_NEUTRAL;
       const catKeys = [
         { key: "growth_score",      label: "성장",  color: "#10b981" },
         { key: "stability_score",   label: "안정",  color: "#3b82f6" },
@@ -2708,7 +2710,7 @@
       return;
     }
 
-    const gradeLabel = { TENBAGGER: "⭐ 텐배거 후보", COMPOUNDER: "🟢 우량 성장주", WATCHLIST: "🟡 관심 종목", AVOID: "🔴 회피" };
+    const gradeLabel = GRADE_NEUTRAL;
     const color = sc.total_score >= 7.5 ? "#10b981" : sc.total_score >= 5.5 ? "#f59e0b" : "#ef4444";
     const cats = [
       { label: "성장성", key: "growth_score", color: "#10b981", icon: "🚀" },
@@ -2982,7 +2984,7 @@
         replEl.style.display = "block";
         replEl.innerHTML = `
           <div style="font-size:13px;font-weight:700;margin-bottom:12px;color:#fbbf24;">
-            💡 더 나은 텐배거 후보 (교체 시 ${_dHoldYears}년 후 예상)
+            💡 재무점수 상위 종목과 비교 (교체 가정 시 ${_dHoldYears}년 후 예상)
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
             ${reps.map(rep => {
@@ -3254,7 +3256,7 @@
                   <div style="font-size:11px;color:var(--muted);">${s.ticker}</div>
                 </div>
                 <div style="text-align:right;">
-                  ${s.grade ? `<div style="font-size:11px;font-weight:700;color:${gradeColors[s.grade]||'var(--muted)'};">${s.grade}</div>` : ''}
+                  ${s.grade ? `<div style="font-size:11px;font-weight:700;color:${gradeColors[s.grade]||'var(--muted)'};">${GRADE_NEUTRAL[s.grade] || s.grade}</div>` : ''}
                   ${s.close ? `<div style="font-size:12px;color:var(--muted);">${Number(s.close).toLocaleString()}원</div>` : ''}
                 </div>
               </div>
@@ -3411,7 +3413,7 @@
         if (results.length === 0) { dropdown.style.display = 'none'; return; }
         dropdown.innerHTML = results.slice(0, 8).map(r => {
           const grade = r.grade || '';
-          const badgeHtml = grade ? `<span class="mh-grade-badge mh-grade-${grade}">${grade}</span>` : '';
+          const badgeHtml = grade ? `<span class="mh-grade-badge mh-grade-${grade}">${GRADE_NEUTRAL[grade] || grade}</span>` : '';
           return `<div class="mh-dropdown-item" onclick="mhSelectStock('${r.ticker}','${(r.name||'').replace(/'/g,"\\'")}')">
             <span style="font-weight:700;flex:1">${escHtml(r.name || r.ticker)}</span>
             <span style="color:#6b7280;font-size:12px;">${r.ticker}</span>
@@ -3685,7 +3687,7 @@
         : '';
 
       const pnlColor   = pnl >= 0 ? '#10b981' : '#ef4444';
-      const badgeHtml  = h.grade ? `<span class="mh-grade-badge mh-grade-${h.grade}">${h.grade}</span>` : '';
+      const badgeHtml  = h.grade ? `<span class="mh-grade-badge mh-grade-${h.grade}">${GRADE_NEUTRAL[h.grade] || h.grade}</span>` : '';
       const anomalyBadge = hasAnomaly
         ? `<span style="color:#f59e0b;font-size:10px;font-weight:700;margin-left:4px;cursor:default;" title="${anomalyReason}">⚠️</span>`
         : '';
@@ -3867,8 +3869,7 @@
     WATCHLIST:'#f59e0b', AVOID:'#ef4444', UNKNOWN:'#6b7280',
   };
   const _GRADE_LABEL = {
-    TENBAGGER:'🟢 TENBAGGER', COMPOUNDER:'🔵 COMPOUNDER',
-    WATCHLIST:'🟡 WATCHLIST',  AVOID:'🔴 AVOID', UNKNOWN:'⚪ 미분석',
+    ...GRADE_NEUTRAL, UNKNOWN:'⚪ 미분석',
   };
 
 
@@ -3933,7 +3934,7 @@
         <div style="background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.2);border-radius:10px;padding:12px;">
           <div style="font-size:12px;font-weight:700;color:#a78bfa;margin-bottom:8px;">최적 교체 후보</div>
           <div style="font-size:14px;font-weight:800;">${escHtml(bs.name)} <span style="font-size:11px;color:#6b7280;">(${bs.ticker})</span>
-            <span class="mh-grade-badge mh-grade-TENBAGGER" style="margin-left:6px;">TENBAGGER ${bs.score}점</span>
+            <span class="mh-grade-badge mh-grade-TENBAGGER" style="margin-left:6px;">재무점수 상위 구간 ${bs.score}점</span>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px;">
             <div style="text-align:center;background:var(--surface);border-radius:8px;padding:8px;">
@@ -4423,7 +4424,7 @@
               <span style="font-size:13px;font-weight:600;">${escHtml(s.name)}</span>
               <span style="font-size:11px;color:var(--muted);margin-left:6px;">${s.ticker}</span>
             </div>
-            ${grade ? `<span style="font-size:10px;font-weight:700;color:${col};">${grade}</span>` : ''}
+            ${grade ? `<span style="font-size:10px;font-weight:700;color:${col};">${GRADE_NEUTRAL[grade] || grade}</span>` : ''}
           </div>`;
         }).join('');
         dd.style.display = 'block';
@@ -4675,7 +4676,7 @@
     _mhSimSectorChart = new Chart(sectorCanvas, {
       type: 'doughnut',
       data: {
-        labels: sorted.map(g => g.name),
+        labels: sorted.map(g => GRADE_NEUTRAL[g.name] || g.name),
         datasets: [{ data: sorted.map(g => g.value), backgroundColor: sorted.map(g => grpColors[g.name] || '#6b7280'), borderWidth: 2, borderColor: '#1f2937' }],
       },
       options: {
@@ -4693,7 +4694,7 @@
       const col = grpColors[g.name] || '#6b7280';
       return `<div style="margin-bottom:12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <span style="font-size:12px;font-weight:700;color:${col};">● ${g.name}</span>
+          <span style="font-size:12px;font-weight:700;color:${col};">● ${GRADE_NEUTRAL[g.name] || g.name}</span>
           <span style="font-size:12px;font-weight:700;">${pct}%</span>
         </div>
         <div style="background:var(--border);border-radius:4px;height:6px;margin-bottom:4px;">
@@ -5124,7 +5125,7 @@
     return `<div class="rec-card">
       <div class="rec-header">
         <div><div class="rec-title">${escHtml(s.name||s.ticker)}</div><div class="rec-ticker">${s.ticker} · ${s.market||''}</div>
-          <div style="margin-top:6px;"><span style="background:${gc}22;color:${gc};border:1px solid ${gc}44;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;">${ge} ${s.grade}</span></div></div>
+          <div style="margin-top:6px;"><span style="background:${gc}22;color:${gc};border:1px solid ${gc}44;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;">${ge} ${GRADE_NEUTRAL[s.grade] || s.grade}</span></div></div>
         <div style="text-align:right;"><div class="big" style="font-size:24px;font-weight:900;color:${gc};">${s.total_score?.toFixed(1)||'—'}</div>
           <div style="font-size:9px;color:var(--muted);">/ 10.0</div><div style="font-size:12px;font-weight:700;color:#60a5fa;">${price}</div></div>
       </div>
@@ -5262,7 +5263,7 @@
           <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px;">${escHtml(s.name)}</div>
           <div style="font-size:10px;color:var(--muted);margin-bottom:6px;">${s.ticker} · ${s.market||''}</div>
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-            <span style="font-size:9px;font-weight:700;color:${gc};background:${gc}18;border:1px solid ${gc}40;border-radius:5px;padding:1px 6px;">${s.grade||''}</span>
+            <span style="font-size:9px;font-weight:700;color:${gc};background:${gc}18;border:1px solid ${gc}40;border-radius:5px;padding:1px 6px;">${GRADE_NEUTRAL[s.grade] || s.grade || ''}</span>
             <span style="font-size:10px;color:var(--muted);">점수 ${score}</span>
           </div>
         </button>`;
