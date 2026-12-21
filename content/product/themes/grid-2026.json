@@ -78,6 +78,33 @@
    "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261027800235",
    "source_type": "DART 공시",
    "checked_at": "2026-12-05"
+  },
+  {
+   "ticker": "062040",
+   "link": 1,
+   "status": "확인",
+   "claim": "Bloom Energy와 미국 데이터센터용 변압기 502억 7,727만 원 공급계약을 체결했다고 공시했다 (계약기간 2026-04-24~2027-03-29).",
+   "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260430800407",
+   "source_type": "DART 공시",
+   "checked_at": "2026-12-21"
+  },
+  {
+   "ticker": "062040",
+   "link": 4,
+   "status": "확인",
+   "claim": "주력 배전변압기 리드타임이 약 23개월 수준이라고 증권사 리포트가 전한다.",
+   "source_url": "https://securities.miraeasset.com/bbs/download/2146004.pdf?attachmentId=2146004",
+   "source_type": "증권사 리포트",
+   "checked_at": "2026-12-21"
+  },
+  {
+   "ticker": "001440",
+   "link": 1,
+   "status": "확인",
+   "claim": "미국 법인 TAIHAN ELECTRIC USA LTD.와 북미 초고압 케이블 납품 계약 1,168억 원을 체결했다고 공시했다 (계약기간 2026-10-14~2028-12-31).",
+   "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261015800054",
+   "source_type": "DART 공시",
+   "checked_at": "2026-12-21"
   }
  ]
 }

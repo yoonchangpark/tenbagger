@@ -48,6 +48,33 @@
    "source_url": "https://view.asiae.co.kr/en/article/2026060223365306097",
    "source_type": "기사",
    "checked_at": "2026-12-05"
+  },
+  {
+   "ticker": "095340",
+   "link": 1,
+   "status": "확인",
+   "claim": "2025년 AI 매출이 1,494억 원으로 전체 매출의 68%를 차지했고 전년 대비 115% 늘었다고 IR 자료가 전한다.",
+   "source_url": "https://kind.krx.co.kr/external/dst/irReference/17987/ISC_4Q%20%EC%8B%A4%EC%A0%81%EB%B0%9C%ED%91%9C_KOR_260203.pdf",
+   "source_type": "IR 자료",
+   "checked_at": "2026-12-21"
+  },
+  {
+   "ticker": "095340",
+   "link": 2,
+   "status": "확인",
+   "claim": "실리콘 러버 소켓을 세계 최초로 상용화한 반도체 테스트 소켓 전문업체라고 증권사 리포트가 소개한다.",
+   "source_url": "https://file.alphasquare.co.kr/media/pdfs/market-report/ISCASP20260914iM%EC%A6%9D%EA%B6%8C.pdf",
+   "source_type": "증권사 리포트",
+   "checked_at": "2026-12-21"
+  },
+  {
+   "ticker": "089030",
+   "link": 1,
+   "status": "확인",
+   "claim": "삼성전자와 HBM 검사장비 공급계약 85억 8,000만 원을 체결했다고 공시했다 (계약기간 2026-12-03~2027-10-30).",
+   "source_url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261204900141&dcmNo=11690123&eleId=0&offset=0&length=0&dtd=HTML",
+   "source_type": "DART 공시",
+   "checked_at": "2026-12-21"
   }
  ]
 }

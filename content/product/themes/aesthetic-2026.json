@@ -43,5 +43,42 @@
    "survival_pass": true
   }
  ],
- "evidence": []
+ "evidence": [
+  {
+   "ticker": "214150",
+   "link": 1,
+   "status": "확인",
+   "claim": "2025년 해외 매출이 2,247억 원으로 전년 대비 37.3% 늘었고 전체 매출의 약 3분의 2를 차지했다고 IR 자료가 전한다.",
+   "source_url": "https://kind.krx.co.kr/external/dst/irReference/18075/Classys%20IR%20Book_4Q25_%EA%B5%AD%EB%AC%B8_vF_260213.pdf",
+   "source_type": "IR 자료",
+   "checked_at": "2026-12-21"
+  },
+  {
+   "ticker": "214150",
+   "link": 2,
+   "status": "확인",
+   "claim": "국내 HIFU 시장에서 슈링크가 약 55% 점유로 1위라고 리서치 글이 전한다.",
+   "source_url": "https://www.xienaresearch.com/report/214150",
+   "source_type": "리서치",
+   "checked_at": "2026-12-21"
+  },
+  {
+   "ticker": "214450",
+   "link": 1,
+   "status": "확인",
+   "claim": "2026년 상반기 화장품 수출이 704억 원으로 전년 동기 대비 91.8% 늘었다고 증권사 리포트가 전한다.",
+   "source_url": "https://consensus.hankyung.com/analysis/downpdf?report_idx=653711",
+   "source_type": "증권사 리포트",
+   "checked_at": "2026-12-21"
+  },
+  {
+   "ticker": "214450",
+   "link": 2,
+   "status": "확인",
+   "claim": "PN 스킨부스터 리쥬란이 2025년 국내 주요 4개 제품 매출 기준 점유율 73.1%로 1위라고 증권사 리포트가 전한다.",
+   "source_url": "https://consensus.hankyung.com/analysis/downpdf?report_idx=653711",
+   "source_type": "증권사 리포트",
+   "checked_at": "2026-12-21"
+  }
+ ]
 }
