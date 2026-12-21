@@ -6,18 +6,21 @@ GET /api/v2/themes/{id}          내러티브 + 4필터 + 후보(5고리 단계�
 GET /api/v2/snapshots            검증 일지 (최신순)
 GET /api/v2/snapshots/{id}       스냅샷 한 건 (승인 당시 내용 그대로 + 분기 점검)
 GET /api/v2/candidates/{ticker}  종목 화면: 5고리 근거 + 재무 3년 + 시장 반영 1년
+                                 (비로그인·무료는 근거 서술·출처 링크를 가리고 locked=true)
 GET /api/v2/simulate             내 돈 그려보기: 약세·기본·강세 + 가정 출처
 
 원본은 content/product/*.json, 기동 시 domain/product_seed.py가 DB로 옮긴다.
 초안(draft) 테마는 공개하지 않는다.
 """
+import copy
 import time
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import text
 
 from app.domain.candidate_view import build_candidate
 
+from app.core.auth import TIER_RANK, get_current_tier
 from app.core.database import SessionLocal
 
 router = APIRouter(prefix="/api/v2", tags=["product"])
@@ -124,17 +127,35 @@ _CAND_CACHE: dict[str, tuple[float, dict]] = {}
 _CAND_TTL = 6 * 3600
 
 
+# 유료 경계: 비로그인·무료는 고리 단계와 확인/미확인 상태만, 근거 서술과 출처 링크는 유료(기본 이상)
+_EVIDENCE_LOCKED_FIELDS = ("claim", "source_url", "source_type")
+
+
+def _lock_evidence(data: dict) -> dict:
+    """캐시 원본은 건드리지 않고 사본에서 근거 상세를 비운다. 키는 남겨 응답 구조를 유지한다."""
+    out = copy.deepcopy(data)
+    for link in out.get("links", []):
+        for ev in link.get("evidence", []):
+            for k in _EVIDENCE_LOCKED_FIELDS:
+                ev[k] = None
+    out["locked"] = True
+    return out
+
+
 @router.get("/candidates/{ticker}")
-async def get_candidate(ticker: str):
+async def get_candidate(ticker: str, tier: str = Depends(get_current_tier)):
     hit = _CAND_CACHE.get(ticker)
     if hit and time.time() - hit[0] < _CAND_TTL:
-        return hit[1]
-    data = await build_candidate(ticker)
-    if not data.get("found"):
-        raise HTTPException(status_code=404, detail="DART에서 종목을 찾을 수 없습니다")
-    if data.get("financials"):
-        _CAND_CACHE[ticker] = (time.time(), data)
-    return data
+        data = hit[1]
+    else:
+        data = await build_candidate(ticker)
+        if not data.get("found"):
+            raise HTTPException(status_code=404, detail="DART에서 종목을 찾을 수 없습니다")
+        if data.get("financials"):
+            _CAND_CACHE[ticker] = (time.time(), data)
+    if TIER_RANK.get(tier, 0) < TIER_RANK["basic"]:
+        return _lock_evidence(data)
+    return {**data, "locked": False}
 
 
 _CAGR_CACHE: dict[str, tuple[float, float | None]] = {}

@@ -174,7 +174,8 @@ const signed=n=>n==null?'—':(n>0?'+':'')+won(n);
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:null;
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600);}
 async function api(path){
- const res=await fetch(API+path);
+ const tk=localStorage.getItem('access_token');
+ const res=await fetch(API+path,tk?{headers:{Authorization:'Bearer '+tk}}:undefined);
  let body=null;try{body=await res.json();}catch(e){}
  if(!res.ok)throw new Error((body&&body.detail)||('서버 응답 '+res.status));
  return body;
@@ -289,9 +290,9 @@ function fmtVal(v){if(v==null)return '데이터 없음';if(Array.isArray(v))retu
  return typeof v==='number'?fmtNum(v):esc(v);}
 function checkRow(c){const r=c.result===true?'<span class="c-good">통과</span>':c.result===false?'<span class="c-bad">미달</span>':'<span class="faint">판정 불가</span>';
  return `<li>${r} · ${esc(c.label)} <span class="faint num">(값 ${fmtVal(c.value)}${c.rule?', 기준 '+esc(c.rule):''})</span></li>`;}
-function linkHtml(l){
+function linkHtml(l,locked){
  const ok=l.number_status==='확인'||l.evidence_status==='확인';
- const ev=l.evidence.length?l.evidence.map(e=>{const u=safeUrl(e.source_url);return `<div>${stChip(e.status)} ${esc(e.claim)}${u?`<div class="src">출처: <a href="${esc(u)}" target="_blank" rel="noopener">${esc(e.source_type||'원문')}</a>${e.checked_at?' · '+esc(e.checked_at.slice(0,10))+' 확인':''}</div>`:'<div class="src">출처 링크 없음 → 미확인으로 둠</div>'}</div>`;}).join('')
+ const ev=l.evidence.length?l.evidence.map(e=>{if(locked)return `<div>${stChip(e.status)} <span class="faint">🔒 근거 서술·출처 링크는 구독자에게 공개</span></div>`;const u=safeUrl(e.source_url);return `<div>${stChip(e.status)} ${esc(e.claim)}${u?`<div class="src">출처: <a href="${esc(u)}" target="_blank" rel="noopener">${esc(e.source_type||'원문')}</a>${e.checked_at?' · '+esc(e.checked_at.slice(0,10))+' 확인':''}</div>`:'<div class="src">출처 링크 없음 → 미확인으로 둠</div>'}</div>`;}).join('')
   :`<div class="src">서술 근거 아직 없음${l.evidence_needed.length?' · 필요한 근거: '+l.evidence_needed.map(esc).join(' / '):''}</div>`;
  return `<div class="link-item ${ok?'':'off'}"><div class="link-head"><b>${l.no}. ${esc(l.name)}</b><span>숫자 ${stChip(l.number_status)} 근거 ${stChip(l.evidence_status)}</span></div>
   ${l.number_checks.length?`<ul style="margin:0;padding-left:18px;font-size:14px">${l.number_checks.map(checkRow).join('')}</ul>`:''}${ev}</div>`;
@@ -334,7 +335,8 @@ async function loadStock(ticker){
  <div class="card"><div class="step st2">② 근거 확인</div>
   <h2>내러티브 5고리 체크리스트</h2>
   <p class="faint">숫자 = DART 공시로 자동 판정. 근거 = 출처 링크가 있는 공시·기사만 "확인"으로 셉니다.</p>
-  ${d.links.map(linkHtml).join('')}
+  ${d.locked&&d.links.some(l=>l.evidence.length)?`<p class="c-warn" style="font-size:14px">🔒 고리 단계와 확인/미확인 상태는 누구나 볼 수 있고, 근거 서술과 출처 링크는 구독자에게 공개합니다. <a href="pricing.html">요금제 보기</a>${localStorage.getItem('access_token')?'':' · <a href="login.html">이미 구독 중이면 로그인</a>'}</p>`:''}
+  ${d.links.map(l=>linkHtml(l,d.locked)).join('')}
   <h3 style="margin-top:6px">매출·영업이익 ${d.financials.length}년</h3>${finChart(d.financials)}
   <h3>시장은 아직 모르나?</h3>${marketHtml(d.market)}
   <p class="faint">출처: 재무 ${esc(d.sources.financials)} · 주가 ${esc(d.sources.price)} · 수급 ${esc(d.market.flow.source||d.sources.flow)} · ${esc(d.as_of)} 기준</p>
