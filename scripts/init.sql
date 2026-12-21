@@ -457,3 +457,17 @@ CREATE TABLE IF NOT EXISTS product_quarterly_checks (
     checked_at   DATE DEFAULT CURRENT_DATE,
     UNIQUE (snapshot_id, quarter, link)
 );
+
+-- 퍼널 이벤트: 유입(UTM) → 가입 → 결제. POST /api/events 가 쌓고 GET /api/admin/revenue 가 집계한다.
+CREATE TABLE IF NOT EXISTS events (
+    id           SERIAL PRIMARY KEY,
+    event_name   VARCHAR(30) NOT NULL,
+    user_id      INTEGER,
+    utm_source   VARCHAR(100),
+    utm_medium   VARCHAR(100),
+    utm_campaign VARCHAR(100),
+    utm_content  VARCHAR(100),
+    page         VARCHAR(200),
+    created_at   TIMESTAMP DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_events_name_created ON events (event_name, created_at);

@@ -2,6 +2,19 @@
 
 ---
 
+## v9.2 — 퍼널 이벤트 수집 + 관리자 매출 대시보드 (2026-12)
+
+### 배경
+- 유입→가입→결제→유지 중 어디서 사람이 빠지는지, 지금 매출이 얼마인지 한 번에 볼 곳이 없었다.
+
+### 추가
+- **`events` 테이블** (`scripts/init.sql`, `CREATE TABLE IF NOT EXISTS`): `event_name`, `user_id`(NULL 가능), `utm_source/medium/campaign/content`, `page`, `created_at`.
+- **`POST /api/events`** (`backend/app/api/events.py`, 인증 불필요): `event_name`은 `page_view`, `signup_complete`, `paywall_view`, `checkout_click`, `payment_complete`만 받는다(그 외 422). UTM 각 100자, `page` 200자 초과는 422. `user_id`는 본문이 아니라 Bearer 토큰에서만 읽는다.
+- **`frontend/funnel.js`**: URL의 `utm_*`를 sessionStorage에 저장하고 `page_view`를 보낸다. `v2.html`, `index.html`, `pricing.html` 맨 끝에서 불러오고, `pricing.html`은 `paywall_view`도 보낸다. 전송 실패는 무시해 기존 화면 동작에 영향이 없다.
+- **`GET /api/admin/revenue?secret=`** (기존 `_check_secret`): 전체 가입자, 유료 구독자(tier별, 사용자별 최신 active·미만료 구독 기준, 구 premium/platinum은 pro), MRR(현재 요금표 × 구독자 수), 최근 30일 결제 건수·금액(`status='done'`), 무료→유료 전환율(유료 구독자 ÷ 전체 가입자), `utm_source`별 이벤트 퍼널(UTM 없음은 `(direct)`). 테이블·컬럼이 없으면 해당 값은 0/빈 값.
+
+---
+
 ## v9.1 — 제품 흐름 v2 5단계: 첫 테마 3개 + 후보 판정·승인 스냅샷 잡 (2026-12)
 
 ### 추가

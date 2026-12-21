@@ -5,6 +5,7 @@ backend/app/api/admin.py
   POST /api/admin/run-etl       ETL 즉시 실행
   POST /api/admin/run-advisor   어드바이저 리포트 즉시 실행
   GET  /api/admin/status        DB 현황 조회
+  GET  /api/admin/revenue       매출·구독·퍼널 현황
 
 인증: X-Admin-Secret 헤더 또는 ?secret= 쿼리파라미터
 """
@@ -194,3 +195,65 @@ def run_etl_sync(
         }
     except subprocess.TimeoutExpired:
         return {"status": "timeout", "message": "300초 초과. /run-etl (비동기) 사용 권장"}
+
+
+# ── 매출 대시보드 ──────────────────────────────────────────────────
+def _safe(db, sql: str, default):
+    """테이블/컬럼이 없으면 default를 돌려준다 (실패한 트랜잭션은 되돌린다)"""
+    try:
+        return db.execute(text(sql)).fetchall()
+    except Exception:
+        db.rollback()
+        return default
+
+
+@router.get("/revenue")
+def admin_revenue(secret: str = Query(...)):
+    """가입자·유료 구독자·MRR·최근 30일 결제·전환율·utm_source별 퍼널"""
+    _check_secret(secret)
+    from app.api.payment import PLANS
+    from app.core.auth import LEGACY_TIERS
+    from app.api.events import EVENT_NAMES
+
+    with SessionLocal() as db:
+        total_users = _safe(db, "SELECT COUNT(*) FROM users", [(0,)])[0][0] or 0
+
+        # 사용자별 최신 active 구독 (resolve_tier와 같은 기준), 만료·free 제외
+        tier_rows = _safe(db, """
+            SELECT tier, COUNT(*) AS cnt FROM (
+                SELECT DISTINCT ON (user_id) user_id, tier, expires_at
+                FROM subscriptions WHERE status = 'active'
+                ORDER BY user_id, id DESC
+            ) s
+            WHERE tier <> 'free' AND (expires_at IS NULL OR expires_at > NOW())
+            GROUP BY tier
+        """, [])
+        paid_by_tier: dict = {}
+        for tier, cnt in tier_rows:
+            t = LEGACY_TIERS.get(tier, tier)
+            paid_by_tier[t] = paid_by_tier.get(t, 0) + cnt
+        paid_total = sum(paid_by_tier.values())
+        mrr = sum(PLANS.get(t, {}).get("price", 0) * n for t, n in paid_by_tier.items())
+
+        pay = _safe(db, """
+            SELECT COUNT(*), COALESCE(SUM(amount), 0) FROM payments
+            WHERE status = 'done' AND paid_at >= NOW() - INTERVAL '30 days'
+        """, [(0, 0)])[0]
+
+        funnel_rows = _safe(db, """
+            SELECT COALESCE(NULLIF(utm_source, ''), '(direct)') AS src, event_name, COUNT(*) AS cnt
+            FROM events GROUP BY 1, 2
+        """, [])
+
+    funnel: dict = {}
+    for src, name, cnt in funnel_rows:
+        funnel.setdefault(src, {n: 0 for n in EVENT_NAMES})[name] = cnt
+
+    return {
+        "total_users": total_users,
+        "paid_subscribers": {"total": paid_total, "by_tier": paid_by_tier},
+        "mrr_krw": mrr,
+        "payments_30d": {"count": pay[0] or 0, "amount_krw": int(pay[1] or 0)},
+        "free_to_paid_conversion_pct": round(paid_total / total_users * 100, 2) if total_users else 0,
+        "funnel_by_utm_source": funnel,
+    }

@@ -34,6 +34,7 @@ from app.api.factor_engine import router as factor_router
 from app.api.v2_thesis import router as thesis_router
 from app.api.v2_product import router as product_router
 from app.api.v2_cron import router as cron_router, external_cron_enabled
+from app.api.events import router as events_router
 from app.workers.cron_jobs import run_job
 from app.core.database import check_db, SessionLocal
 
@@ -187,6 +188,7 @@ app.include_router(factor_router)
 app.include_router(thesis_router)
 app.include_router(product_router)
 app.include_router(cron_router)
+app.include_router(events_router)
 
 
 @app.get("/api/health")
