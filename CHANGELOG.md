@@ -2,6 +2,15 @@
 
 ---
 
+## v9.4 — 콘텐츠 UTM 추적 + 소재 기둥 전환 (2026-12)
+
+### 수정
+- Threads 발행 링크에 UTM(utm_source=threads) 자동 부착 (`threads-auto/utm.py` 공통 헬퍼).
+- 숏츠 설명란 CTA 링크에 UTM(utm_source=yt_shorts, utm_content=회차) 규칙 반영, shorts feed에도 적용.
+- Threads 소재 생성을 실패 기록 공개·5고리 해부·테마 근거 추적·빌드인퍼블릭 4개 기둥 중심으로 전환. 확정적 후보 표현·수익 보장 뉘앙스 금지 명시.
+
+---
+
 ## v9.3 — 옛 등급 라벨 철거 + v2 근거 유료 경계 (2026-12)
 
 ### 배경

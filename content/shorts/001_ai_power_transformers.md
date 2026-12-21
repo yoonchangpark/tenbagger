@@ -14,6 +14,8 @@
 - **썸네일**: 좌측 큰 텍스트 `영업이익률 37%`, 우측 변압기 실루엣, 하단 작게 `변압기 회사?`. 배경 다크(#0a0f1e)+에메랄드 포인트.
 - **설명/캡션**:
   `AI 데이터센터는 전기 먹는 하마입니다. 미국 송전망은 낡았고, 변압기는 빨리 못 만들죠. 그래서 눈에 안 띄던 변압기 회사들의 이익이 폭발했습니다. DART 실공시 숫자로 확인합니다. #텐배거헌터`
+- **설명란 CTA 링크** (설명 마지막 줄, UTM 규칙: `utm_source=yt_shorts&utm_medium=video&utm_campaign=shorts&utm_content=<회차 3자리>`):
+  `근거와 아직 확인 안 된 고리는 여기서 볼 수 있어요 → https://tenbagger-production.up.railway.app/v2.html?utm_source=yt_shorts&utm_medium=video&utm_campaign=shorts&utm_content=001`
 - **해시태그**: `#텐배거 #가치투자 #주식 #AI #전력인프라 #변압기 #제룡전기 #HD현대일렉트릭 #장기투자 #DART`
 - **고정 댓글(리스크)**: `※ 이미 많이 오른 종목입니다. 매수 추천이 아니라 "이렇게 찾는다"는 방법 얘기예요. 투자 판단·책임은 본인에게.`
 
