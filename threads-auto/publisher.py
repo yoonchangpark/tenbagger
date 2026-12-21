@@ -13,6 +13,7 @@ import requests
 from token_manager import TokenManager
 from threads_api import ThreadsClient, ThreadsAPIError
 from content_queue import ContentQueue
+from utm import tag_post_text
 
 logger = logging.getLogger("threads-auto.publisher")
 
@@ -95,11 +96,13 @@ def publish_next(client: ThreadsClient, queue: ContentQueue) -> None:
     image_urls = item.get("image_urls") or None
 
     try:
+        # 본문에 사이트 링크가 있을 때만 UTM을 붙인다. 큐에 저장된 원문은 그대로 둔다.
+        text = tag_post_text(item["text"], item.get("source_key") or "")
         if image_urls:
-            media_id = client.publish_carousel(text=item["text"], image_urls=image_urls)
+            media_id = client.publish_carousel(text=text, image_urls=image_urls)
         else:
             media_id = client.publish(
-                text=item["text"],
+                text=text,
                 image_url=item.get("image_url") or None,
                 video_url=item.get("video_url") or None,
             )

@@ -15,6 +15,9 @@ Phase 2 (mode=candidate): 현재 탑다운 후보 — "왜 텐배거가 될 것�
 - approx_return_pct는 백테스트 근사치라 방향성 참고용 — 자막 인용 금지.
 - fact_check_required=true 종목은 영상 제작 전 DART로 배수를 확인해 facts를 채운다.
 """
+import os
+from urllib.parse import quote
+
 from fastapi import APIRouter, Query
 from sqlalchemy import text
 
@@ -238,6 +241,20 @@ CANDIDATES: list[dict] = [
 
 _RISK_DEFAULT = "매수 추천이 아닌 방법론 사례입니다. 투자 판단·책임은 본인에게 있습니다."
 
+# ── 설명란 CTA 링크 규칙 ─────────────────────────────────────────────────────
+# 숏츠 설명란의 텐배거 링크에는 항상 아래 UTM을 붙인다. 설명란에 링크가 없으면
+# v2 페이지 링크를 CTA 한 줄로 넣는다. utm_content는 회차 번호(3자리, 예: 001).
+# frontend/funnel.js가 utm_*를 받아 /api/events로 남기므로 유입 경로가 매출 대시보드에 잡힌다.
+SHORTS_CTA_TEXT = "근거와 아직 확인 안 된 고리는 여기서 볼 수 있어요 →"
+
+
+def shorts_cta_url(episode) -> str:
+    """회차 번호 → UTM이 붙은 v2 페이지 링크."""
+    base = os.environ.get("SERVICE_URL", "https://tenbagger-production.up.railway.app").rstrip("/")
+    ep = f"{int(episode):03d}" if str(episode).isdigit() else str(episode)
+    return (f"{base}/v2.html?utm_source=yt_shorts&utm_medium=video"
+            f"&utm_campaign=shorts&utm_content={quote(ep, safe='{}')}")
+
 
 @router.get("")
 def get_shorts_feed(
@@ -310,5 +327,8 @@ def _envelope(mode: str, items: list[dict], note: str) -> dict:
             "structure": "거시 → 산업 독점 → 해자=숫자 (숏츠 #001·#002 구조)",
             "note": note,
             "disclaimer": _RISK_DEFAULT,
+            # 설명란 CTA: {episode}를 회차 번호(001 등)로 바꿔 쓴다. 설명란에 링크가 없으면 이 줄을 넣는다.
+            "cta_text": SHORTS_CTA_TEXT,
+            "cta_url_template": shorts_cta_url("{episode}"),
         },
     }

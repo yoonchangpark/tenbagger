@@ -22,6 +22,7 @@
 - 한화오션과 HD한국조선해양은 "조선 턴어라운드" 서사가 겹쳐 같은 회차에 넣지 않는다.
 - 전망편은 단정하지 않는다. `risk_note`를 반드시 노출한다.
 - 발행 전 사람 검토는 두지 않는다 (2026-09-23 오너 결정). 대신 proof로 거른다.
+- 설명란의 텐배거 링크에는 `utm_source=yt_shorts&utm_medium=video&utm_campaign=shorts&utm_content=<회차 3자리>`를 붙인다. 설명란에 링크가 없으면 v2 페이지 링크를 CTA 한 줄로 넣는다. 문구·링크 틀은 `/api/v2/shorts-feed` 응답 `meta.cta_text`·`meta.cta_url_template` (v9.4).
 
 ## 완료 기준
 월·수·금 회차마다 텐배거 소재 영상 1편이 YouTube에 공개되고, 설명란 링크로 텐배거에 들어올 수 있다.
@@ -29,7 +30,7 @@
 ## 알려진 차이 (지금 코드가 매뉴얼과 다른 곳)
 - 크론은 `step_4_automation_pipeline(job_id, "auto")`로 **범용 주제(`FALLBACK_TOPICS`)**를 고른다. 텐배거 소재를 쓰는 `tenbagger`/`history` 모드는 크론 경로에서 안 쓰인다. → proof #1 실패. 고칠지는 오너 결정 대기.
 - 대본 평가가 70점 미만이어도 `미달(강제 진행)`으로 계속 간다. `run_one_cycle()`의 `Rejected` 분기는 그 상태를 세우는 코드가 없어 실제로는 타지 않는다. → proof #3 실패.
-- 설명란에는 면책 문구만 붙고 텐배거 링크가 없다. → proof #5 실패.
+- 설명란에는 면책 문구만 붙고 텐배거 링크가 없다. → proof #5 실패. v9.4에서 피드가 CTA 문구·UTM 링크 틀을 내주지만, aiva_server가 그걸 설명란에 넣는 코드는 아직 없다.
 - Docker에 `uvx`가 없어 NotebookLM 리서치 단계가 매번 실패한다.
 
 ## 과거 엣지케이스
