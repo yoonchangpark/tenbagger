@@ -93,7 +93,7 @@ def _start_internal_scheduler():
 
         # 나머지 잡은 cron_jobs.JOBS 이름 그대로, 전부 별도 프로세스에서 실행.
         # Threads 발행 요일/시각은 THREADS_POST_DAYS / THREADS_POST_TIME 으로 덮어쓸 수 있다.
-        _t_days = os.getenv("THREADS_POST_DAYS", "mon,wed,fri")
+        _t_days = os.getenv("THREADS_POST_DAYS", "mon,tue,wed,thu,fri,sat,sun")
         _t_time = os.getenv("THREADS_POST_TIME", "18:30")
         schedule = [
             ("news_daily", dict(hour=4, minute=0)),
