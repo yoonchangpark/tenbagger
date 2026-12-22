@@ -110,8 +110,8 @@ def main() -> int:
         return 0
 
     if args and args[0] == "--once":
-        publish_next(build_client(), queue)
-        return 0
+        # 발행이 실제로 안 됐으면 비정상 종료 — 크론이 성공으로 기록하면 안 된다.
+        return 0 if publish_next(build_client(), queue) else 1
 
     logger.info("스케줄러 시작 — 대기 중인 콘텐츠 %d건", queue.pending_count())
     # 발행 시점마다 build_client()를 다시 호출한다. 그래야 장기 토큰이

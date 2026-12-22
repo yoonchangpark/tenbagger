@@ -81,5 +81,7 @@ def run_job(name: str) -> dict:
     return {
         "ok": result.returncode == 0,
         "returncode": result.returncode,
-        "error": (result.stderr or "")[-300:] if result.returncode != 0 else None,
+        "error": (result.stderr or "")[-500:] if result.returncode != 0 else None,
+        # 성공이어도 마지막 로그를 남긴다 — 발행 성공/건너뜀을 상태 조회로 구분하기 위함.
+        "output": ((result.stdout or "") + (result.stderr or ""))[-500:],
     }
