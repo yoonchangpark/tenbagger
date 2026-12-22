@@ -81,16 +81,20 @@ def pick_publishable(queue: ContentQueue) -> Optional[dict]:
     return None
 
 
-def publish_next(client: ThreadsClient, queue: ContentQueue) -> None:
-    """큐에서 지금 발행 가능한 아이템 하나를 발행한다."""
+def publish_next(client: ThreadsClient, queue: ContentQueue) -> bool:
+    """큐에서 지금 발행 가능한 아이템 하나를 발행한다. 실제 발행됐으면 True.
+
+    실패·건너뜀을 False로 돌려줘야 호출자(--once)가 비정상 종료할 수 있다.
+    그러지 않으면 발행이 안 됐는데도 크론이 성공으로 기록된다.
+    """
     if queue.pending_count() == 0:
         logger.warning("발행할 콘텐츠 없음 — 큐가 비었습니다. 생성기로 채워주세요.")
-        return
+        return False
 
     item = pick_publishable(queue)
     if not item:
         logger.warning("이번 회차는 건너뜁니다.")
-        return
+        return False
 
     item_id = item.get("id")
     image_urls = item.get("image_urls") or None
@@ -108,8 +112,11 @@ def publish_next(client: ThreadsClient, queue: ContentQueue) -> None:
             )
         queue.mark_published(item_id, media_id)
         logger.info("발행 성공: item=%s media=%s", item_id, media_id)
+        published = True
     except (ThreadsAPIError, KeyError) as exc:
         queue.mark_failed(item_id, str(exc))
         logger.error("발행 실패: item=%s error=%s", item_id, exc)
+        published = False
 
     logger.info("남은 대기 콘텐츠 %d건", queue.pending_count())
+    return published
