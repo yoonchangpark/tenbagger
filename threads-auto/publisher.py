@@ -114,8 +114,16 @@ def publish_next(client: ThreadsClient, queue: ContentQueue) -> bool:
         logger.info("발행 성공: item=%s media=%s", item_id, media_id)
         published = True
     except (ThreadsAPIError, KeyError) as exc:
-        queue.mark_failed(item_id, str(exc))
-        logger.error("발행 실패: item=%s error=%s", item_id, exc)
+        # 토큰 만료 같은 인증 오류는 콘텐츠 문제가 아니다. failed로 버리면
+        # 토큰을 고칠 때까지 매일 큐가 한 건씩 소모되므로 pending으로 남긴다.
+        if "access token" in str(exc).lower():
+            logger.error(
+                "발행 실패(인증): item=%s error=%s — 큐에 그대로 둡니다. 토큰 재발급 필요",
+                item_id, exc,
+            )
+        else:
+            queue.mark_failed(item_id, str(exc))
+            logger.error("발행 실패: item=%s error=%s", item_id, exc)
         published = False
 
     logger.info("남은 대기 콘텐츠 %d건", queue.pending_count())
