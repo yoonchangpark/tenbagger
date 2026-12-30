@@ -42,7 +42,7 @@ def _seed_batch(queue) -> None:
     """저장소에 커밋된 첫 발행 배치(seed_batch1.json)를 큐에 한 번만 적재한다."""
     import json as _json
     from pathlib import Path as _Path
-    seeds = [_Path(__file__).with_name(n) for n in ("seed_batch1.json", "seed_batch2.json")]
+    seeds = [_Path(__file__).with_name(n) for n in ("seed_batch1.json", "seed_batch2.json", "seed_batch3.json")]
     items = []
     for seed in seeds:
         if not seed.exists():
