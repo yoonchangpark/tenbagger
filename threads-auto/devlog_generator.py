@@ -36,8 +36,8 @@ logger = logging.getLogger("threads-auto.devlog")
 
 MAX_CHARS = 480
 
-# 큐를 이 개수까지 채운다. 주 3회 발행이므로 3이면 약 일주일치.
-DEFAULT_TARGET_PENDING = 3
+# 큐를 이 개수까지 채운다. 매일 발행이므로 7이면 약 일주일치.
+DEFAULT_TARGET_PENDING = 7
 
 # 글감으로 볼 CHANGELOG 항목 수(최신순). 오래된 변경을 이제 와서 "방금 고쳤다"로
 # 내보내지 않기 위한 상한이다. 최근 것을 다 썼으면 새로 만든 게 나올 때까지 쉰다.
@@ -230,7 +230,7 @@ def refill(
 ) -> int:
     """큐의 pending이 목표치보다 적으면 그 차이만큼 채운다.
 
-    목표치는 QUEUE_TARGET_PENDING 환경변수로 조정한다(기본 3 = 약 한 주치).
+    목표치는 QUEUE_TARGET_PENDING 환경변수로 조정한다(기본 7 = 매일 발행 약 한 주치).
     이미 충분하면 아무것도 하지 않고 0을 반환한다.
     """
     queue = queue or build_queue()
