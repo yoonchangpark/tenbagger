@@ -15,6 +15,7 @@ jobs:
     env:
       # 기본값은 운영 주소. 다른 환경이면 repo Variables의 TENBAGGER_API_BASE로 덮어쓸 수 있음.
       BASE: ${{ vars.TENBAGGER_API_BASE || 'https://tenbagger-production.up.railway.app' }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
     steps:
       - name: 서버 깨우기
         run: |
@@ -31,6 +32,7 @@ jobs:
         run: |
           echo "ETL 트리거: $BASE"
           code=$(curl -s -o resp.json -w "%{http_code}" \
+            -H "X-Cron-Token: $CRON_SECRET" \
             -X POST "$BASE/api/v2/etl/run?market=ALL&skip_existing=true")
           echo "HTTP $code"
           cat resp.json

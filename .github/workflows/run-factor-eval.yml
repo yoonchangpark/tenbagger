@@ -39,6 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       BASE: ${{ vars.TENBAGGER_API_BASE || 'https://tenbagger-production.up.railway.app' }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
     steps:
       - name: Checkout (트리거 파일 읽기용)
         uses: actions/checkout@v4
@@ -77,7 +78,7 @@ jobs:
           echo "백필 트리거: $BASE (base_years=$BASE_YEARS hold=$HOLD_YEARS limit=$LIMIT)"
           enc=$(python3 -c "import urllib.parse,os; print(urllib.parse.quote(os.environ['BASE_YEARS']))")
           code=$(curl -s -o resp.json -w "%{http_code}" \
-            -X POST "$BASE/api/v2/accuracy/backfill?base_years=$enc&hold_years=$HOLD_YEARS&limit=$LIMIT&universe=$UNIVERSE&skip_existing=$SKIP_EXISTING")
+            -H "X-Cron-Token: $CRON_SECRET" -X POST "$BASE/api/v2/accuracy/backfill?base_years=$enc&hold_years=$HOLD_YEARS&limit=$LIMIT&universe=$UNIVERSE&skip_existing=$SKIP_EXISTING")
           echo "HTTP $code"; cat resp.json; echo
           [ "$code" = "200" ] || { echo "::error::백필 트리거 실패 (HTTP $code)"; exit 1; }
 
