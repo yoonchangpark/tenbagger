@@ -92,15 +92,17 @@ def get_surprise(ticker: str):
                     **sp,
                 })
 
-        return {
-            "ticker":        ticker,
-            "name":          qrow.corp_name or name,
-            "data_source":   "quarter",
-            "period_label":  f"{qrow.prev_label} → {qrow.curr_label}",
-            "surprises":     surprises,
-            "updated_at":    qrow.updated_at.isoformat() if qrow.updated_at else None,
-            "overall_signal": _overall_signal(surprises),
-        }
+        # 비율 지표만 있고 금액이 없으면 빈 결과 대신 연간 비교로 넘어간다
+        if surprises:
+            return {
+                "ticker":        ticker,
+                "name":          qrow.corp_name or name,
+                "data_source":   "quarter",
+                "period_label":  f"{qrow.prev_label} → {qrow.curr_label}",
+                "surprises":     surprises,
+                "updated_at":    qrow.updated_at.isoformat() if qrow.updated_at else None,
+                "overall_signal": _overall_signal(surprises),
+            }
 
     # ── 연간 폴백 ───────────────────────────────────────────────────────────
     if len(ann_rows) < 2:

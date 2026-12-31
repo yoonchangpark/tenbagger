@@ -9,8 +9,9 @@ POST /api/v2/factors/ic/value             — 가치 요소 IC 측정 (저PBR/�
 POST /api/v2/factors/ic/disclosure        — 공시 활동 요소 IC 측정 (DART 공시 건수)
 """
 from datetime import date
-from fastapi import APIRouter, Query, BackgroundTasks
+from fastapi import APIRouter, Depends, Query, BackgroundTasks
 from sqlalchemy import text
+from app.core.cron_auth import require_cron_token
 from app.core.database import SessionLocal
 
 router = APIRouter(prefix="/api/v2/factors", tags=["factors"])
@@ -43,7 +44,7 @@ def get_ic_leaderboard():
     return get_ic_leaderboard()
 
 
-@router.patch("/ic/{factor_name}/status")
+@router.patch("/ic/{factor_name}/status", dependencies=[Depends(require_cron_token)])
 def update_factor_status(factor_name: str, status: str = Query(..., regex="^(testing|adopted|rejected)$")):
     """요소 상태 변경 — testing / adopted / rejected."""
     from app.domain.factors.ic_engine import update_factor_status as _update
@@ -54,7 +55,7 @@ def update_factor_status(factor_name: str, status: str = Query(..., regex="^(tes
     return {"factor_name": factor_name, "status": status}
 
 
-@router.post("/ic/baseline")
+@router.post("/ic/baseline", dependencies=[Depends(require_cron_token)])
 def measure_baseline_ic():
     """기준선(v1 total_score) IC 측정 후 저장.
 
@@ -81,7 +82,7 @@ def measure_baseline_ic():
     }
 
 
-@router.post("/ic/search-volume")
+@router.post("/ic/search-volume", dependencies=[Depends(require_cron_token)])
 async def measure_search_volume_ic(background_tasks: BackgroundTasks):
     """검색량 요소(Naver DataLab) IC 측정 — 백그라운드.
 
@@ -140,7 +141,7 @@ async def _run_search_volume_ic():
     )
 
 
-@router.post("/ic/momentum")
+@router.post("/ic/momentum", dependencies=[Depends(require_cron_token)])
 async def measure_momentum_ic(background_tasks: BackgroundTasks):
     """모멘텀 요소(pykrx 6개월 수익률 - 1개월 반전) IC 측정 — 백그라운드."""
     background_tasks.add_task(_run_momentum_ic)
@@ -178,7 +179,7 @@ async def _run_momentum_ic():
                    train_result.get("n", 0), test_result.get("n", 0))
 
 
-@router.post("/ic/value")
+@router.post("/ic/value", dependencies=[Depends(require_cron_token)])
 async def measure_value_ic(background_tasks: BackgroundTasks):
     """가치 요소(저PBR/저PER) IC 측정 — 백그라운드."""
     background_tasks.add_task(_run_value_ic)
@@ -216,7 +217,7 @@ async def _run_value_ic():
                    train_result.get("n", 0), test_result.get("n", 0))
 
 
-@router.post("/ic/disclosure")
+@router.post("/ic/disclosure", dependencies=[Depends(require_cron_token)])
 async def measure_disclosure_ic(background_tasks: BackgroundTasks):
     """공시 활동 요소(DART 연간 공시 건수) IC 측정 — 백그라운드."""
     background_tasks.add_task(_run_disclosure_ic)

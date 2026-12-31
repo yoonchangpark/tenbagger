@@ -1,6 +1,6 @@
 """
 ETL 트리거 + 상태 조회 API
-POST /api/v2/etl/run    — 백그라운드 ETL 즉시 실행 (중복 실행 방지)
+POST /api/v2/etl/run    — 백그라운드 ETL 즉시 실행 (중복 실행 방지, X-Cron-Token 필요)
 GET  /api/v2/etl/status — 실행 상태 + 다음 스케줄 시각
 
 일일 자동 실행은 main.py의 APScheduler(02:00 KST)가 run_scheduled_etl()을 호출.
@@ -9,7 +9,9 @@ import asyncio
 import datetime
 import os
 import sys
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+
+from app.core.cron_auth import require_cron_token
 
 router = APIRouter(prefix="/api/v2/etl", tags=["ETL v2"])
 
@@ -63,7 +65,7 @@ async def run_scheduled_etl():
     await _run_etl_guarded(["KOSPI", "KOSDAQ"], skip_existing=True, trigger="schedule")
 
 
-@router.post("/run")
+@router.post("/run", dependencies=[Depends(require_cron_token)])
 async def trigger_etl(market: str = "ALL", skip_existing: bool = True):
     """ETL 백그라운드 실행. 이미 실행 중이면 거부."""
     if _state["running"]:

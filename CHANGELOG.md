@@ -2,6 +2,19 @@
 
 ---
 
+## v9.10 — 분기 비교 저장 오류 수정 + 실행 API 인증 (2026-12)
+
+### 수정
+- 분기 비교 결과를 DB에 저장할 때 나던 SQL 문법 오류를 고쳤다 (`:x::jsonb` → `CAST(:x AS jsonb)`).
+- 분기 비교 캐시에 금액 지표가 없으면 실적 서프라이즈가 빈 결과 대신 연간 비교를 보여준다.
+
+### 보안
+- `POST /api/v2/etl/run`, `POST /api/v2/admin/quarter-compare/precache`에 `X-Cron-Token` 인증을 추가했다. 응답 구조는 그대로다.
+- 카카오 Push 테스트, 정확도 검증·백필 실행, 요소 IC 측정·상태 변경, 종목 캐시 갱신 API에도 같은 인증을 추가하고 수동 워크플로우 3개가 토큰을 보내게 했다.
+- `daily-etl.yml`이 GitHub Secret `CRON_SECRET`을 헤더로 보낸다.
+
+---
+
 ## v9.9 — Threads 매일 발행 (2026-12)
 
 ### 수정

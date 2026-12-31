@@ -24,6 +24,7 @@ jobs:
       - name: Trigger Backfill on Railway
         env:
           BASE: ${{ vars.TENBAGGER_API_BASE || 'https://tenbagger-production.up.railway.app' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
           BASE_YEARS: ${{ inputs.base_years || '2018,2019,2020' }}
           HOLD_YEARS: ${{ inputs.hold_years || '2' }}
           LIMIT: ${{ inputs.limit || '200' }}
@@ -31,7 +32,7 @@ jobs:
           echo "백필 트리거: $BASE"
           echo "파라미터: base_years=$BASE_YEARS hold_years=$HOLD_YEARS limit=$LIMIT"
           code=$(curl -s -o resp.json -w "%{http_code}" \
-            -X POST "$BASE/api/v2/accuracy/backfill?base_years=$(python3 -c "import urllib.parse; print(urllib.parse.quote('$BASE_YEARS'))")&hold_years=$HOLD_YEARS&limit=$LIMIT")
+            -H "X-Cron-Token: $CRON_SECRET" -X POST "$BASE/api/v2/accuracy/backfill?base_years=$(python3 -c "import urllib.parse; print(urllib.parse.quote('$BASE_YEARS'))")&hold_years=$HOLD_YEARS&limit=$LIMIT")
           echo "HTTP $code"
           cat resp.json
           echo
@@ -45,6 +46,7 @@ jobs:
       - name: Poll Backfill Progress
         env:
           BASE: ${{ vars.TENBAGGER_API_BASE || 'https://tenbagger-production.up.railway.app' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           echo "진행 상황 폴링 (최대 30분)..."
           for i in $(seq 1 60); do

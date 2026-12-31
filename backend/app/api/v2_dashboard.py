@@ -1,11 +1,12 @@
 """
 v2 대시보드 API - DART 공시 목록 조회 + AI 공시 분석 + 분기 비교 분석
 """
-from fastapi import APIRouter, Query, BackgroundTasks, Request
+from fastapi import APIRouter, Depends, Query, BackgroundTasks, Request
 from pydantic import BaseModel
 from typing import Optional
 from app.infra.clients.dart_client import _get
 from app.core.config import settings
+from app.core.cron_auth import require_cron_token
 from app.core.database import SessionLocal
 from sqlalchemy import text
 import asyncio
@@ -641,7 +642,7 @@ def _save_compare_cache(result: dict):
                 (ticker, corp_name, prev_label, curr_label, prev_indices, curr_indices, analysis_md, updated_at)
             VALUES
                 (:ticker, :corp_name, :prev_label, :curr_label,
-                 :prev_indices::jsonb, :curr_indices::jsonb, :analysis_md, NOW())
+                 CAST(:prev_indices AS jsonb), CAST(:curr_indices AS jsonb), :analysis_md, NOW())
             ON CONFLICT (ticker) DO UPDATE SET
                 corp_name   = EXCLUDED.corp_name,
                 prev_label  = EXCLUDED.prev_label,
@@ -721,7 +722,7 @@ async def _precache_one(ticker: str):
         print(f"[QC] {ticker} 실패: {e}")
 
 
-@router.post("/admin/quarter-compare/precache")
+@router.post("/admin/quarter-compare/precache", dependencies=[Depends(require_cron_token)])
 async def precache_quarter_compare(background_tasks: BackgroundTasks):
     """
     관심종목 + TENBAGGER 전종목 분기비교 사전 캐시 (백그라운드 실행).

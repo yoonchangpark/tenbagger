@@ -17,9 +17,10 @@ jobs:
         if: ${{ inputs.factors == 'baseline' || inputs.factors == 'all' || inputs.factors == '' }}
         env:
           BASE: ${{ vars.TENBAGGER_API_BASE || 'https://tenbagger-production.up.railway.app' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           echo "=== 기준선 IC 측정 (total_score_v1) ==="
-          code=$(curl -s -o resp.json -w "%{http_code}" -X POST "$BASE/api/v2/factors/ic/baseline")
+          code=$(curl -s -o resp.json -w "%{http_code}" -H "X-Cron-Token: $CRON_SECRET" -X POST "$BASE/api/v2/factors/ic/baseline")
           echo "HTTP $code"
           cat resp.json | python3 -c "
           import sys, json
@@ -38,33 +39,37 @@ jobs:
         if: ${{ inputs.factors == 'momentum' || inputs.factors == 'all' || inputs.factors == '' }}
         env:
           BASE: ${{ vars.TENBAGGER_API_BASE || 'https://tenbagger-production.up.railway.app' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           echo "=== 모멘텀 IC 측정 시작 ==="
-          curl -s -X POST "$BASE/api/v2/factors/ic/momentum" | python3 -c "import sys,json; print(json.load(sys.stdin).get('message',''))"
+          curl -s -H "X-Cron-Token: $CRON_SECRET" -X POST "$BASE/api/v2/factors/ic/momentum" | python3 -c "import sys,json; print(json.load(sys.stdin).get('message',''))"
 
       - name: Trigger Value IC (저PBR/저PER, background)
         if: ${{ inputs.factors == 'value' || inputs.factors == 'all' || inputs.factors == '' }}
         env:
           BASE: ${{ vars.TENBAGGER_API_BASE || 'https://tenbagger-production.up.railway.app' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           echo "=== 가치 IC 측정 시작 ==="
-          curl -s -X POST "$BASE/api/v2/factors/ic/value" | python3 -c "import sys,json; print(json.load(sys.stdin).get('message',''))"
+          curl -s -H "X-Cron-Token: $CRON_SECRET" -X POST "$BASE/api/v2/factors/ic/value" | python3 -c "import sys,json; print(json.load(sys.stdin).get('message',''))"
 
       - name: Trigger Disclosure IC (DART 공시 건수, background)
         if: ${{ inputs.factors == 'disclosure' || inputs.factors == 'all' || inputs.factors == '' }}
         env:
           BASE: ${{ vars.TENBAGGER_API_BASE || 'https://tenbagger-production.up.railway.app' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           echo "=== 공시 활동 IC 측정 시작 ==="
-          curl -s -X POST "$BASE/api/v2/factors/ic/disclosure" | python3 -c "import sys,json; print(json.load(sys.stdin).get('message',''))"
+          curl -s -H "X-Cron-Token: $CRON_SECRET" -X POST "$BASE/api/v2/factors/ic/disclosure" | python3 -c "import sys,json; print(json.load(sys.stdin).get('message',''))"
 
       - name: Trigger Search Volume IC (Naver DataLab, background)
         if: ${{ inputs.factors == 'search_volume' || inputs.factors == 'all' || inputs.factors == '' }}
         env:
           BASE: ${{ vars.TENBAGGER_API_BASE || 'https://tenbagger-production.up.railway.app' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           echo "=== 검색량 IC 측정 시작 (백그라운드) ==="
-          code=$(curl -s -o resp.json -w "%{http_code}" -X POST "$BASE/api/v2/factors/ic/search-volume")
+          code=$(curl -s -o resp.json -w "%{http_code}" -H "X-Cron-Token: $CRON_SECRET" -X POST "$BASE/api/v2/factors/ic/search-volume")
           echo "HTTP $code"
           cat resp.json
           echo
@@ -78,6 +83,7 @@ jobs:
         if: ${{ inputs.factors == 'search_volume' || inputs.factors == 'all' || inputs.factors == '' }}
         env:
           BASE: ${{ vars.TENBAGGER_API_BASE || 'https://tenbagger-production.up.railway.app' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           echo "IC 리더보드 폴링 (최대 30분)..."
           for i in $(seq 1 60); do

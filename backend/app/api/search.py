@@ -10,6 +10,7 @@ from pykrx import stock
 import re
 
 from app.core.auth import get_db
+from app.core.cron_auth import require_cron_token
 
 router = APIRouter(tags=["Search"])
 
@@ -220,7 +221,7 @@ async def search_companies(
     return _pykrx_search(q, q_clean)
 
 
-@router.post("/api/search/refresh")
+@router.post("/api/search/refresh", dependencies=[Depends(require_cron_token)])
 def refresh_ticker_cache():
     """종목 캐시 강제 갱신"""
     _ticker_cache.clear()

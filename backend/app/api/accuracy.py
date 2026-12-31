@@ -4,9 +4,10 @@ POST /api/v2/accuracy/run       — 수동 트리거 (백그라운드)
 GET  /api/v2/accuracy/backfill  — 백필 v1 집계 조회 (점-인-타임 재구성)
 POST /api/v2/accuracy/backfill  — 백필 실행 (백그라운드)
 """
-from fastapi import APIRouter, Query, BackgroundTasks
+from fastapi import APIRouter, Depends, Query, BackgroundTasks
 from sqlalchemy import text
 
+from app.core.cron_auth import require_cron_token
 from app.core.database import SessionLocal
 
 router = APIRouter(prefix="/api/v2/accuracy", tags=["accuracy"])
@@ -91,7 +92,7 @@ def get_accuracy_results(grade: str = Query(None, description="등급 필터 (TE
     return {"summary": summary, "items": items}
 
 
-@router.post("/run")
+@router.post("/run", dependencies=[Depends(require_cron_token)])
 def trigger_accuracy_run(grade: str = Query(None, description="특정 등급만 검증 (없으면 전체)")):
     """정확도 검증 수동 트리거. 백그라운드 프로세스로 실행."""
     import os, subprocess, sys
@@ -119,7 +120,7 @@ def get_backfill(hold_years: int = Query(None, ge=1, le=10,
     return result
 
 
-@router.post("/backfill")
+@router.post("/backfill", dependencies=[Depends(require_cron_token)])
 async def run_backfill_endpoint(
     background_tasks: BackgroundTasks,
     base_years: str = Query("2016", description="쉼표구분 연도 (기본 2016 → 하단 사례와 동일 창)"),

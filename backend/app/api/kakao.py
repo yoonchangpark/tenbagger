@@ -6,9 +6,10 @@ import os
 import re
 import datetime
 import asyncio
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import text
+from app.core.cron_auth import require_cron_token
 from app.core.database import SessionLocal
 
 router = APIRouter()
@@ -771,7 +772,7 @@ async def get_subscriber_count():
     return {"count": row[0]}
 
 
-@router.post("/push/test")
+@router.post("/push/test", dependencies=[Depends(require_cron_token)])
 async def push_test(msg: str = "📢 텐배거 헌터 Push 테스트 메시지입니다!"):
     """Push 발송 테스트 (관리용)"""
     result = await asyncio.to_thread(send_kakao_push_to_all, msg)
